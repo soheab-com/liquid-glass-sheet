@@ -1,0 +1,21 @@
+@import url(base.css);
+@import url(../src/sheet.css);
+html { background: #0b2f73; } body { height: 100dvh; overflow: hidden; }
+main { position: fixed; inset: 0; overflow: hidden; background: #6f97b8; }
+.view { width: 100%; height: 100%; object-fit: cover; object-position: 52% 30%; }
+/* The sky fades to white behind the words, so they can be read over any crop of the photo. */
+main::after { content: ''; position: absolute; inset: 0 0 auto; height: 56%; background: linear-gradient(rgb(232 242 252 / .92), rgb(232 242 252 / .62) 52%, transparent); pointer-events: none; }
+.words { position: absolute; z-index: 1; inset: 0 0 auto; padding: calc(env(safe-area-inset-top, 0px) + 6svh) clamp(20px, 5vw, 72px) 0; color: #0a1f4b; }
+.words h1 { max-width: 6.4em; font: 700 clamp(56px, 16.5vw, 150px)/.9 Funnel, system-ui, sans-serif; letter-spacing: -.045em; text-wrap: balance; }
+.words p { max-width: 24ch; margin-top: 18px; font-size: clamp(19px, 2.2vw, 26px); font-weight: 500; line-height: 1.3; }
+.plain { position: fixed; inset: auto 20px 20px; display: flex; gap: 20px; padding: 18px; border-radius: 20px; background: #fff; }
+
+.home { display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px; padding-bottom: 12px; }
+.pull { font: 700 24px/1.15 Funnel, system-ui, sans-serif; letter-spacing: -.02em; }
+.ways { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-top: 12px; } .ways a { display: grid; place-items: center; min-height: 54px; border-radius: 27px; background: var(--fill); color: inherit; font-weight: 650; text-decoration: none; } .ways a:first-child { background: var(--accent); color: var(--on-accent); }
+.home h2 { margin-bottom: 8px; font: 700 21px/1.2 Funnel, system-ui, sans-serif; letter-spacing: -.015em; } .home p { color: var(--soft); max-width: 52ch; } .home h2 + p { margin-top: -2px; }
+.home ul { list-style: none; display: grid; gap: 12px; } .home li b { display: block; font-weight: 650; } .home li { color: var(--soft); } .home li b { color: var(--ink); }
+.install { display: flex; align-items: center; gap: 10px; padding: 6px 6px 6px 18px; border-radius: 25px; background: var(--fill); } .install code { flex: 1; min-width: 0; overflow-x: auto; white-space: nowrap; scrollbar-width: none; font: 500 15px/2.4 ui-monospace, 'SF Mono', Menlo, Consolas, monospace; } .install button { min-height: 40px; padding: 0 16px; border: 0; border-radius: 20px; background: light-dark(#fff, rgb(255 255 255 / .18)); font-weight: 650; }
+.home .fine { font-size: 15px; }
+.lg-sheet { --lg-sheet-padding: 22px; --lg-sheet-max-width: 600px; }
+@media (min-width: 900px) { .view { object-position: 50% 0; } .words { padding-top: 7svh; } .words h1 { max-width: none; font-size: min(9.6vw, 150px); white-space: nowrap; } .words p { max-width: none; } }

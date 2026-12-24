@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Liquid Glass Sheet docs</title>
+<meta name="description" content="How to use the Liquid Glass Sheet: heights, dragging, bars, swiping between items, stacking, wide screens, glass and motion, with examples that work.">
+<link rel="canonical" href="https://soheab.com/liquid-glass-sheet/docs/">
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../icon-180.png">
+<meta property="og:title" content="Liquid Glass Sheet docs">
+<meta property="og:description" content="How to use a bottom sheet that moves like the one on your phone.">
+<meta property="og:image" content="https://soheab.com/liquid-glass-sheet/social.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preload" href="../fonts/funnel-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../fonts/funnel-display.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../docs.css">
+</head>
+<body>
+<a class="skip" href="#start">Skip to the docs</a>
+<header class="top">
+  <a class="brand" href="../">Sheet</a>
+  <nav aria-label="Site"><a href="../demo/">Demo</a><a href="#start" aria-current="page">Docs</a><a href="../builder/">Builder</a></nav>
+</header>
+<div class="layout">
+<nav class="contents" aria-label="On this page"><details><summary><span class="where">On this page</span></summary><ol></ol></details></nav>
+<main>
+
+<section id="start" class="intro">
+  <h1>Docs</h1>
+  <p class="lead">You give it content. It brings the glass, the heights, the dragging and the page that steps back. Every phone on this page has a real sheet in it, so pull them around.</p>
+  <figure class="live" data-live="first"></figure>
+</section>
+
+<section id="install">
+  <h2>Install</h2>
+  <p>It has no dependencies and isn’t on npm yet, so install it from GitHub.</p>
+  <pre data-lang="sh">
+    npm install github:soheab-com/liquid-glass-sheet
+  </pre>
+</section>
+
+<section id="quick-start">
+  <h2>Quick start</h2>
+  <pre data-lang="ts">
+    import { mountLiquidGlassSheet } from '@soheab-com/liquid-glass-sheet';
+    import '@soheab-com/liquid-glass-sheet/sheet.css';
+
+    const sheet = mountLiquidGlassSheet({
+      label: 'Filters',                              // its name for screen readers
+      content: document.querySelector('#filters')!,
+    });
+  </pre>
+  <p>It opens at half height. Dragging it down, Escape and a tap outside close it, and focus goes back to where it was. Mark what should step back behind it with <code>data-sheet-page</code>. Without that, everything else in the body does.</p>
+  {{api LiquidGlassSheetOptions}}
+</section>
+
+<section id="heights">
+  <h2>Heights</h2>
+  <p><code>detents</code> are the positions it stops at, as many as you like. A fast swipe goes all the way up, or down until it’s closed. Add a few and try both.</p>
+  <figure class="live play" data-live="heights"></figure>
+  <div class="code" data-code="heights"><pre tabindex="0"><code></code></pre><button type="button" class="copy">Copy</button></div>
+  <p>A height can be <code>medium</code>, <code>large</code>, <code>fit</code> for as tall as the content, pixels, a percentage, or a function of the screen height.</p>
+</section>
+
+<section id="floating">
+  <h2>Floating</h2>
+  <p>With <code>float</code> it hangs free of the edges while it’s low. On its way up it grows to the edges and the corners change along, and on its way down all of that goes back.</p>
+  <figure class="live play" data-live="floating"></figure>
+  <div class="code" data-code="floating"><pre tabindex="0"><code></code></pre><button type="button" class="copy">Copy</button></div>
+  {{api SheetFloatOptions}}
+</section>
+
+<section id="sides">
+  <h2>Sides and the middle</h2>
+  <p>With <code>placement</code> a sheet comes in from the left or right, or opens in the middle, on every screen size. <code>size</code> is how wide it is. Turn on <code>movable</code> and people can drag it to another place while it’s open. Try it: pull this one across the screen.</p>
+  <figure class="live play" data-live="sides"></figure>
+  <div class="code" data-code="sides"><pre tabindex="0"><code></code></pre><button type="button" class="copy">Copy</button></div>
+  <p>An outline shows where it will land. Pushing a sheet back over its own edge still closes it. Give <code>movable</code> a list to allow only some places. The grabber does the same with a tap or the arrow keys, for people who can’t drag.</p>
+  <pre data-lang="ts">
+    const sheet = mountLiquidGlassSheet({
+      label: 'Cart',
+      content: cart,
+      placement: 'right',
+      size: '320px',
+      movable: ['left', 'right'],
+      onPlacement: (place) => localStorage.setItem('cart-side', place),
+    });
+
+    await sheet.moveTo('left');   // from code, also while it’s open
+  </pre>
+</section>
+
+<section id="page">
+  <h2>The page behind</h2>
+  <p>A normal sheet blocks the page. With <code>modal: false</code> the page stays usable, like in a maps app, and <code>modalFrom</code> blocks it only from a certain height. Try the button in the page while the sheet is low.</p>
+  <figure class="live" data-live="map"></figure>
+  <pre data-lang="ts">
+    mountLiquidGlassSheet({
+      label: 'Nearby',
+      content: places,
+      detents: [110, 'medium', 'large'],
+      modal: false,
+      modalFrom: 2,          // blocks the page only at the tallest height
+      dismissible: false,    // it always stays
+    });
+  </pre>
+  {{api SheetBackdropOptions}}
+</section>
+
+<section id="going-back">
+  <h2>A page that goes back</h2>
+  <p>As the sheet comes forward, the page behind goes back into the distance. Let it start at the top or from the first movement, choose how far it goes, and let it lean back if you like. It works for sheets on the sides and in the middle too.</p>
+  <figure class="live play" data-live="back"></figure>
+  <div class="code" data-code="back"><pre tabindex="0"><code></code></pre><button type="button" class="copy">Copy</button></div>
+  {{api SheetStepBackOptions}}
+</section>
+
+<section id="bar">
+  <h2>A bar on top</h2>
+  <p>The bar stays put while the content scrolls, and you can drag the sheet by it. Give it a title, your own buttons, and a close button.</p>
+  <figure class="live" data-live="bar"></figure>
+  <pre data-lang="ts">
+    const cancel = document.createElement('button');
+    cancel.textContent = 'Cancel';
+    cancel.onclick = () => sheet.close();
+
+    const sheet = mountLiquidGlassSheet({
+      label: 'Move to',
+      content: folders,
+      bar: { title: 'Move to', leading: [cancel], close: true },
+    });
+  </pre>
+  <p>Do you have a header of your own? Then set <code>handle</code> to its selector, so people can drag the sheet by it.</p>
+  {{api SheetBarOptions}}
+</section>
+
+<section id="items">
+  <h2>Swiping between items</h2>
+  <p>With <code>peeks</code> the previous and next item wait at the sides. Swipe, or tap one. With <code>preview</code> they are whole sheets, so the cards move and nothing on them does.</p>
+  <figure class="live" data-live="peeks"></figure>
+  <pre data-lang="ts">
+    let shown = 0;
+    const sheet = mountLiquidGlassSheet({
+      label: 'Places',
+      content: () => card(places[shown]),
+      peeks: {
+        preview: (id) => card(places[Number(id)]),
+        nudge: true,         // the first three times it shows that it can move
+        source: {
+          current: () => shown,
+          neighbour: (side) => (places[shown + side] ? shown + side : undefined),
+          head: (id) => title(places[Number(id)]),
+          go: (id) => {
+            shown = Number(id);
+            sheet.update();
+          },
+        },
+      },
+    });
+  </pre>
+  {{api SheetPeekOptions}}
+  {{api SheetPeekSource}}
+</section>
+
+<section id="stacking">
+  <h2>Sheets on sheets</h2>
+  <p>Open one from another and the first steps back. Nothing to set up. <code>detents: ['fit']</code> suits a short question.</p>
+  <figure class="live" data-live="stack"></figure>
+  <pre data-lang="ts">
+    remove.onclick = () => {
+      const question = mountLiquidGlassSheet({
+        label: 'Remove the place?',
+        content: buttons,
+        detents: ['fit'],
+        onClose: () => question.destroy(),
+      });
+    };
+  </pre>
+</section>
+
+<section id="forms">
+  <h2>Forms</h2>
+  <p>Fields stay above the phone’s keyboard. When <code>content</code> is a function that returns the same element, <code>update()</code> keeps the focus, the typed text and the scroll position.</p>
+  <figure class="live" data-live="form"></figure>
+  <pre data-lang="ts">
+    const form = document.querySelector('form')!;
+    const sheet = mountLiquidGlassSheet({
+      label: 'Plan a visit',
+      content: () => form,
+      detents: ['large'],
+      bar: { title: 'Plan a visit', close: true },
+    });
+  </pre>
+  <p>Put <code>autofocus</code> on a field to start there. Add <code>data-sheet-no-drag</code> to parts that need their own sideways or up and down movement, like a map.</p>
+</section>
+
+<section id="wide">
+  <h2>Wide screens</h2>
+  <p>A sheet along the bottom turns into a card in the middle from 700 pixels, or a panel along a side. Drag the width and see. Sheets with a <code>placement</code> of their own stay where you put them.</p>
+  <figure class="live play" data-live="wide"></figure>
+  <div class="code" data-code="wide"><pre tabindex="0"><code></code></pre><button type="button" class="copy">Copy</button></div>
+  {{api SheetWideOptions}}
+</section>
+
+<section id="glass">
+  <h2>Glass</h2>
+  <p>Change it while the sheet is open, with the same options you’d pass when making it.</p>
+  <figure class="live play" data-live="glass"></figure>
+  <div class="code" data-code="glass"><pre tabindex="0"><code></code></pre><button type="button" class="copy">Copy</button></div>
+  <p>The text keeps up: make the glass clear and it turns dark or light by what’s behind it, and over a busy picture the glass keeps just enough tint to stay readable. For your own quiet text and buttons, <code>--lg-sheet-clear</code> goes from 0 to 1 along with it. It can’t look at pictures from other sites, so there it plays safe. <code>adapt: false</code> turns it off.</p>
+  <p>With <code>refraction</code> the edge bends what’s behind it. Chromium bends the page itself. Safari and Firefox bend a copy of what you mark with <code>data-sheet-refract</code>.</p>
+  {{api SheetGlassOptions}}
+</section>
+
+<section id="motion">
+  <h2>Motion</h2>
+  <p>Every movement is a spring, so you can catch the sheet halfway and it carries on from there. <code>response</code> is how long it takes and <code>dampingRatio</code> how much it bounces, where 1 is not at all.</p>
+  <figure class="live play" data-live="motion"></figure>
+  <div class="code" data-code="motion"><pre tabindex="0"><code></code></pre><button type="button" class="copy">Copy</button></div>
+  {{api SheetSprings}}
+</section>
+
+<section id="control">
+  <h2>Doing it from code</h2>
+  <p>What you get back can open, move and close it. <code>open()</code>, <code>setDetent()</code> and <code>close()</code> resolve when the movement is done, and <code>onPaint</code> runs on every frame, to move your own things along.</p>
+  <figure class="live play" data-live="control"></figure>
+  {{api LiquidGlassSheet}}
+  {{api SheetPaintState}}
+  <p>The element also sends <code>lg-sheet:open</code>, <code>lg-sheet:close</code>, <code>lg-sheet:detent</code> and <code>lg-sheet:placement</code>, which bubble.</p>
+</section>
+
+<section id="frameworks">
+  <h2>React, Vue and HTML</h2>
+  <div class="tabs" role="tablist" aria-label="Framework"><button type="button" role="tab" id="tab-react" aria-controls="in-react" aria-selected="true">React</button><button type="button" role="tab" id="tab-vue" aria-controls="in-vue" aria-selected="false" tabindex="-1">Vue</button><button type="button" role="tab" id="tab-html" aria-controls="in-html" aria-selected="false" tabindex="-1">HTML</button></div>
+  <div id="in-react" role="tabpanel" aria-labelledby="tab-react">
+  <pre data-lang="tsx">
+    import { LiquidGlassSheet } from '@soheab-com/liquid-glass-sheet/react';
+    import '@soheab-com/liquid-glass-sheet/sheet.css';
+
+    &lt;LiquidGlassSheet open={open} onClose={() => setOpen(false)} label="Filters">
+      &lt;Filters />
+    &lt;/LiquidGlassSheet>
+  </pre></div>
+  <div id="in-vue" role="tabpanel" aria-labelledby="tab-vue" hidden>
+  <pre data-lang="html">
+    &lt;script setup>
+    import { LiquidGlassSheet } from '@soheab-com/liquid-glass-sheet/vue';
+    import '@soheab-com/liquid-glass-sheet/sheet.css';
+    &lt;/script>
+
+    &lt;LiquidGlassSheet v-model:open="open" label="Filters">
+      &lt;Filters />
+    &lt;/LiquidGlassSheet>
+  </pre></div>
+  <div id="in-html" role="tabpanel" aria-labelledby="tab-html" hidden>
+  <pre data-lang="html">
+    &lt;link rel="stylesheet" href="/liquid-glass-sheet/sheet.css">
+    &lt;script type="module" src="/liquid-glass-sheet/element.js">&lt;/script>
+
+    &lt;glass-sheet label="Filters" placement="right" movable bar-title="Filters" bar-close>
+      &lt;p>Anything in here ends up in the sheet.&lt;/p>
+    &lt;/glass-sheet>
+    &lt;button onclick="document.querySelector('glass-sheet').show()">Open&lt;/button>
+  </pre></div>
+</section>
+
+<section id="styling">
+  <h2>Styling</h2>
+  <p>Everything sits in the <code>liquid-glass-sheet</code> cascade layer, so your own rules win. These variables work on <code>.lg-sheet</code> or anything around it:</p>
+  <pre data-lang="css">
+    .lg-sheet {
+      --lg-sheet-accent: #1a5fc8;
+      --lg-sheet-text: #0c1c38;
+      --lg-sheet-background: #f6f9ff;
+      --lg-sheet-transparency: 14;     /* 0 is solid, 100 is clear */
+      --lg-sheet-blur: 20px;
+      --lg-sheet-radius: 28px;
+      --lg-sheet-padding: 18px;
+      --lg-sheet-max-width: 680px;
+      --lg-sheet-top-gap: 10px;
+      --lg-sheet-z-index: 1000;
+    }
+  </pre>
+  <p>There are also <code>--lg-sheet-rim</code>, <code>-highlight</code>, <code>-shadow</code>, <code>-grabber</code>, <code>-grabber-width</code>, <code>-light-angle</code>, <code>-width</code> for the wide layout, <code>-backdrop-color</code> and <code>-solid</code> for the neighbours. Does your page draw a ring on everything that has focus? Then leave out the sheet, which gets focus when it opens:</p>
+  <pre data-lang="css">
+    .lg-sheet:focus-visible { outline: none; border-radius: revert-layer; }
+  </pre>
+</section>
+
+<section id="accessibility">
+  <h2>Accessibility</h2>
+  <ul class="points">
+    <li>It’s a dialog with the name you give it. Focus goes in, stays in while it blocks the page, and goes back after.</li>
+    <li>The grabber is a button that moves between the heights, for people who can’t drag.</li>
+    <li>Escape closes the top sheet first.</li>
+    <li>With Reduce Motion it’s there at once. With Reduce Transparency it’s solid.</li>
+  </ul>
+</section>
+
+<footer><p><a href="https://github.com/soheab-com/liquid-glass-sheet">Liquid Glass Sheet</a> is open source under the MPL-2.0. Not affiliated with Apple. <span class="credit"></span></p></footer>
+</main>
+</div>
+<script type="module" src="../docs.js"></script>
+</body>
+</html>

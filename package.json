@@ -1,0 +1,102 @@
+{
+  "name": "@soheab-com/liquid-glass-sheet",
+  "version": "1.0.0",
+  "description": "An iOS-style Liquid Glass bottom sheet in plain TypeScript and CSS, for the bottom, the sides and the middle, with detents, springs and stacking.",
+  "license": "MPL-2.0",
+  "author": "Soheab",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/soheab-com/liquid-glass-sheet.git"
+  },
+  "homepage": "https://soheab.com/liquid-glass-sheet/docs/",
+  "bugs": {
+    "url": "https://github.com/soheab-com/liquid-glass-sheet/issues"
+  },
+  "keywords": [
+    "liquid glass",
+    "liquid-glass",
+    "bottom sheet",
+    "sheet",
+    "drawer",
+    "modal",
+    "ios",
+    "glassmorphism",
+    "react",
+    "vue"
+  ],
+  "type": "module",
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./react": {
+      "types": "./dist/react.d.ts",
+      "import": "./dist/react.js"
+    },
+    "./vue": {
+      "types": "./dist/vue.d.ts",
+      "import": "./dist/vue.js"
+    },
+    "./element": {
+      "types": "./dist/element.d.ts",
+      "import": "./dist/element.js"
+    },
+    "./sheet.css": "./dist/sheet.css",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist"
+  ],
+  "sideEffects": [
+    "*.css",
+    "./dist/element.js"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "peerDependencies": {
+    "react": ">=18",
+    "vue": ">=3.3"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    },
+    "vue": {
+      "optional": true
+    }
+  },
+  "scripts": {
+    "check": "tsc -p tsconfig.json",
+    "demo": "node scripts/serve.mjs",
+    "test": "vitest run",
+    "test:e2e": "playwright test",
+    "test:visual": "playwright test -c playwright.visual.config.ts",
+    "build": "node scripts/build.mjs",
+    "build:site": "node scripts/site.mjs",
+    "build:brand": "node brand/build.mjs",
+    "lint": "biome check .",
+    "format": "biome format --write .",
+    "prepare": "npm run build"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.10",
+    "@playwright/test": "^1.64.1",
+    "@types/node": "^22.20.8",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "esbuild": "^0.28.1",
+    "highlight.js": "^11.12.0",
+    "jsdom": "^31.1.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "three": "^0.188.0",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2",
+    "vue": "^3.5.47"
+  }
+}

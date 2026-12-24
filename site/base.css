@@ -1,0 +1,37 @@
+@font-face { font-family: Funnel; src: url(fonts/funnel-display.woff2) format('woff2'); font-weight: 300 800; font-display: swap; }
+@font-face { font-family: 'Funnel Text'; src: url(fonts/funnel-sans.woff2) format('woff2'); font-weight: 300 800; font-display: swap; }
+:root {
+  color-scheme: light dark;
+  --surface: light-dark(#fff, #0b1220); --ink: light-dark(#0c1c38, #eaf1fc); --soft: light-dark(#51607c, #9fb0cc); --line: light-dark(#d9e2f0, #22304a);
+  --raised: light-dark(#eff4fb, #141f33); --accent: light-dark(#1a5fc8, #7db4ff); --on-accent: light-dark(#fff, #06152e); --deep: #0b2f73;
+  --fill: color-mix(in srgb, var(--ink) 9%, transparent);
+  --lg-sheet-accent: var(--accent); --lg-sheet-text: light-dark(#0c1c38, #eaf1fc);
+}
+* { box-sizing: border-box; }
+html { background: var(--surface); -webkit-text-size-adjust: 100%; }
+body { margin: 0; color: var(--ink); font: 400 17px/1.5 'Funnel Text', system-ui, sans-serif; -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent; }
+h1, h2, h3, p, ul, ol, dl, dd, figure { margin: 0; } ul, ol { padding: 0; }
+button, input, textarea, select { font: inherit; color: inherit; } button { cursor: pointer; touch-action: manipulation; }
+a { color: var(--accent); text-underline-offset: 3px; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.lg-sheet:focus-visible { outline: none; border-radius: revert-layer; }
+svg.i { width: 22px; height: 22px; flex: none; }
+[hidden] { display: none !important; }
+
+/* On clearer glass the quiet text gets darker and the buttons more solid. */
+.lg-sheet, .lg-sheet-peek {
+  --soft: color-mix(in srgb, var(--ink) calc(var(--lg-sheet-clear, 0) * 85%), light-dark(#51607c, #9fb0cc));
+  --fill: color-mix(in srgb, light-dark(rgb(255 255 255 / .72), rgb(14 24 44 / .62)) calc(var(--lg-sheet-clear, 0) * 100%), color-mix(in srgb, var(--ink) 9%, transparent));
+}
+.lg-sheet :is(button, a, input) { text-shadow: none; }
+/* Controls on glass */
+.tune { display: grid; gap: 6px; }
+.slide { display: grid; grid-template-columns: 78px minmax(0, 1fr) 48px; align-items: center; gap: 12px; min-height: 46px; font-weight: 600; } .slide output { order: 3; text-align: right; font-weight: 400; color: var(--soft); font-variant-numeric: tabular-nums; }
+input[type=range] { width: 100%; height: 34px; margin: 0; background: none; appearance: none; -webkit-appearance: none; cursor: pointer; touch-action: pan-y; }
+input[type=range]::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--ink) calc(18% + var(--lg-sheet-clear, 0) * 42%), transparent); } input[type=range]::-moz-range-track { height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--ink) calc(18% + var(--lg-sheet-clear, 0) * 42%), transparent); }
+input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 34px; height: 24px; margin-top: -9px; border-radius: 12px; background: #fff; box-shadow: 0 1px 6px rgb(8 25 60 / .35); } input[type=range]::-moz-range-thumb { width: 34px; height: 24px; border: 0; border-radius: 12px; background: #fff; box-shadow: 0 1px 6px rgb(8 25 60 / .35); }
+.seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; padding: 3px; border-radius: 22px; background: var(--fill); } .seg button { min-height: 40px; padding: 0 9px; border: 0; border-radius: 19px; background: none; font-weight: 600; white-space: nowrap; } .seg button[aria-pressed=true] { background: light-dark(#fff, rgb(255 255 255 / .2)); box-shadow: 0 1px 5px rgb(8 25 60 / .14); }
+.line { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 58px; font-weight: 600; } .line small { display: block; font-weight: 400; font-size: 15px; color: var(--soft); }
+input[type=checkbox] { flex: none; width: 24px; height: 24px; margin: 0; accent-color: var(--accent); }
+.quiet { justify-self: start; min-height: 44px; padding: 0; border: 0; background: none; color: var(--accent); font-weight: 650; }
+.group { display: grid; gap: 8px; padding: 4px 0; } .group b { font-weight: 600; }

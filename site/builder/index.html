@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="description" content="Design a Liquid Glass bottom sheet, try it on a phone, tablet or desktop, and copy the code.">
+<title>Liquid Glass Sheet builder</title>
+<link rel="canonical" href="https://soheab.com/liquid-glass-sheet/builder/">
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../icon-180.png">
+<meta property="og:title" content="Liquid Glass Sheet builder">
+<meta property="og:description" content="Design a sheet, try it, and copy the code.">
+<meta property="og:image" content="https://soheab.com/liquid-glass-sheet/social.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preload" href="../fonts/funnel-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../builder.css">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="../">Sheet</a>
+  <nav aria-label="Site"><a href="../demo/">Demo</a><a href="../docs/">Docs</a><a href="./" aria-current="page">Builder</a></nav>
+</header>
+<h1 class="sr">Sheet builder</h1>
+<main class="sb-layout">
+  <form id="controls" class="sb-panel" aria-label="Settings"></form>
+  <section class="sb-preview" aria-label="Preview">
+    <div class="sb-preview-tools">
+      <div class="sb-device" role="group" aria-label="Device">
+        <button type="button" data-device="phone" aria-pressed="true">Phone</button>
+        <button type="button" data-device="tablet" aria-pressed="false">Tablet</button>
+        <button type="button" data-device="desktop" aria-pressed="false">Desktop</button>
+      </div>
+      <div class="sb-do"><span id="status" class="sb-status" role="status"></span><button type="button" id="reset" class="sb-button">Start over</button><button type="button" id="share" class="sb-button sb-primary">Copy link</button></div>
+    </div>
+    <div class="sb-stage">
+      <div id="frame" class="sb-frame" data-device="phone">
+        <div class="sb-page" data-sheet-page>
+          <div class="sb-photo sb-photo--lake" role="img" aria-label="A wooden pier in a quiet lake" data-sheet-refract></div>
+          <h2>Weekend by the lake</h2>
+          <p>Two nights in a cabin on the north shore. The trail starts behind the boathouse and climbs to the ridge in about an hour.</p>
+          <button type="button" id="open" class="sb-open">Open the sheet</button>
+          <div class="sb-photo sb-photo--meadow" role="img" aria-label="A misty meadow at sunrise"></div>
+          <p>On the way back, stop at the farm shop for bread and cheese. It closes at five on Sundays.</p>
+          <p>Bring a warm layer for the evenings. Once the sun is behind the hills it gets cold quickly, even in August.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+  <section class="sb-code" aria-label="Code">
+    <div class="sb-tabs" role="tablist" aria-label="Code format">
+      <button type="button" role="tab" data-tab="ts" aria-selected="true">TypeScript</button>
+      <button type="button" role="tab" data-tab="html" aria-selected="false">HTML</button>
+      <button type="button" role="tab" data-tab="css" aria-selected="false">CSS</button>
+      <button type="button" id="copy" class="sb-button">Copy</button>
+    </div>
+    <pre><code id="code"></code></pre>
+  </section>
+</main>
+<script type="module" src="../builder.js"></script>
+</body>
+</html>

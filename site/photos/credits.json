@@ -1,0 +1,50 @@
+[
+  {
+    "id": "fjord",
+    "by": "Alexey Topolyanskiy",
+    "url": "https://unsplash.com/photos/-oWyJoSqBRM",
+    "color": "#5e8db1"
+  },
+  {
+    "id": "waterfall",
+    "by": "Andrew Coelho",
+    "url": "https://unsplash.com/photos/VB-w_3dnyvI",
+    "color": "#4d5b3e"
+  },
+  {
+    "id": "valley",
+    "by": "Christian Joudrey",
+    "url": "https://unsplash.com/photos/mWRR1xj95hg",
+    "color": "#615a4a"
+  },
+  {
+    "id": "hills",
+    "by": "Andrew Ridley",
+    "url": "https://unsplash.com/photos/Kt5hRENuotI",
+    "color": "#71746e"
+  },
+  {
+    "id": "camp",
+    "by": "Wolfgang Lutz",
+    "url": "https://unsplash.com/photos/yOujaSETXlo",
+    "color": "#8693ad"
+  },
+  {
+    "id": "coast",
+    "by": "Stefan Kunze",
+    "url": "https://unsplash.com/photos/_SmZSuZwkHg",
+    "color": "#7f7c6c"
+  },
+  {
+    "id": "cliffs",
+    "by": "Joseph Barrientos",
+    "url": "https://unsplash.com/photos/xcC5ozHk_N8",
+    "color": "#5f7a83"
+  },
+  {
+    "id": "lake",
+    "by": "Ales Krivec",
+    "url": "https://unsplash.com/photos/HkTMcmlMOUQ",
+    "color": "#8895a3"
+  }
+]

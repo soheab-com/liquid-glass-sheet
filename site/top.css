@@ -1,0 +1,6 @@
+/* The bar of the docs and the builder, and the colours of code. */
+.top { position: sticky; z-index: 20; top: 0; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: calc(env(safe-area-inset-top, 0px) + 9px) clamp(14px, 3vw, 36px) 9px; background: var(--deep); color: #fff; }
+.top a { color: inherit; text-decoration: none; } .top :focus-visible { outline-color: #fff; } .brand { font: 700 25px/1 Funnel, system-ui, sans-serif; letter-spacing: -.04em; }
+.top nav { display: flex; gap: 2px; margin-right: -6px; } .top nav a { display: flex; align-items: center; min-height: 44px; padding: 0 clamp(8px, 2.8vw, 14px); border-radius: 22px; font-size: 16px; font-weight: 600; } .top nav a[aria-current] { background: rgb(255 255 255 / .17); }
+.hljs-comment { color: var(--soft); } .hljs-keyword, .hljs-built_in { color: light-dark(#8a2aa3, #e0a3f5); } .hljs-string { color: light-dark(#1f7040, #93d6a5); } .hljs-number, .hljs-literal { color: light-dark(#a3480a, #f3b478); }
+:is(.hljs-attr, .hljs-name, .hljs-property, .hljs-selector-class, .hljs-attribute) { color: light-dark(#1a5fc8, #8fbfff); } :is(.hljs-title, .hljs-type) { color: light-dark(#0c5d78, #7fd0ec); }
