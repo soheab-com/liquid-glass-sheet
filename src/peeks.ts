@@ -15,6 +15,22 @@ export interface PeekHost {
 const CHEVRON =
   '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>';
 
+/** What decides how a sheet looks, each a `--lg-sheet-*` property. */
+const LOOKS =
+  'background transparency clear blur radius text accent rim highlight shadow grabber grabber-width light-angle padding'.split(
+    ' ',
+  );
+
+/** Resolves when what's in `element` is drawn and its pictures can be shown at once, or soon anyway. */
+async function unpacked(element: HTMLElement): Promise<void> {
+  const ready = async () => {
+    // A framework may still have to put the new content in.
+    await new Promise((resolve) => requestAnimationFrame(resolve));
+    await Promise.allSettled([...element.querySelectorAll('img')].map((image) => image.decode()));
+  };
+  await Promise.race([ready(), new Promise((resolve) => setTimeout(resolve, 300))]);
+}
+
 export class Peeks {
   private readonly sides = new Map<1 | -1, HTMLButtonElement>();
   private readonly spring: Spring;
@@ -24,6 +40,9 @@ export class Peeks {
   private width = 0;
   private wide = false;
   private committing: 1 | -1 | 0 = 0;
+  /** It has slid over, and the neighbour covers the sheet until what the sheet shows now is ready to be seen. */
+  private landing = 0;
+  private landings = 0;
   private nudged = false;
   private nudging: Spring | null = null;
 
@@ -75,6 +94,7 @@ export class Peeks {
     window.removeEventListener('resize', this.measure);
     // A glide cut short by closing: drop it, or swiping would stay off for good.
     this.committing = 0;
+    this.landing = 0;
     this.spring.set(0);
     for (const peek of this.sides.values()) peek.remove();
   }
@@ -97,6 +117,8 @@ export class Peeks {
 
   /** Draw the neighbours again, after the shown item changed. */
   refresh(): void {
+    // Once is enough, after it has landed. Until then the neighbour is what you see.
+    if (this.landing) return;
     let any = false;
     for (const [side, peek] of this.sides) {
       const id = this.options.source.neighbour(side);
@@ -106,7 +128,25 @@ export class Peeks {
       this.fill(peek, id);
     }
     this.host.element.classList.toggle('lg-sheet--has-peeks', any);
+    this.dress();
     this.measure();
+  }
+
+  /** The same glass as the sheet, so nothing changes when one takes the other's place. */
+  dress(): void {
+    const { element } = this.host;
+    const style = getComputedStyle(element);
+    // Also what the page's own styles set on `.lg-sheet`.
+    const looks = LOOKS.map((look) => [`--lg-sheet-${look}`, style.getPropertyValue(`--lg-sheet-${look}`)] as const);
+    for (const peek of this.sides.values()) {
+      for (const [name, value] of looks) {
+        if (value) peek.style.setProperty(name, value);
+        else peek.style.removeProperty(name);
+      }
+      peek.style.colorScheme = element.style.colorScheme;
+      for (const look of ['clear', 'no-rim'])
+        peek.classList.toggle(`lg-sheet-peek--${look}`, element.classList.contains(`lg-sheet--${look}`));
+    }
   }
 
   /** With a preview the neighbours are whole sheets, laid out like this one, so a swipe moves cards, not content. */
@@ -132,11 +172,13 @@ export class Peeks {
         'lg-sheet-peek--full',
         ...extra,
       ].join(' ');
-      const parts: Element[] = [];
+      const rim = document.createElement('span');
+      rim.className = 'lg-sheet__rim';
+      const parts: Element[] = [rim];
       const grabber = sheet.querySelector(':scope > .lg-sheet__grabber');
       if (grabber && !(grabber as HTMLElement).hidden) {
         const space = document.createElement('span');
-        space.className = 'lg-sheet-peek__grabber';
+        space.className = 'lg-sheet__grabber lg-sheet-peek__grabber';
         parts.push(space);
       }
       const bar = sheet.querySelector(':scope > .lg-sheet__bar');
@@ -153,6 +195,8 @@ export class Peeks {
       body.append(content);
       parts.push(body);
       peek.replaceChildren(...parts);
+      // Pictures are unpacked before they come into sight, rather than while they slide in.
+      void unpacked(body);
       peek.inert = false;
       for (const child of parts) (child as HTMLElement).inert = true;
       return;
@@ -208,6 +252,7 @@ export class Peeks {
   // ---------------------------------------------------------------------------------------------- swiping
 
   canStart(): boolean {
+    if (this.landing) this.finish(this.landing);
     return this.swipes && [...this.sides.values()].some((peek) => !peek.hidden) && !this.committing;
   }
 
@@ -252,17 +297,30 @@ export class Peeks {
 
   private landed(): void {
     const side = this.committing;
-    if (!side) return;
-    this.committing = 0;
+    if (!side || this.landing) return;
     const id = this.options.source.neighbour(side);
+    const landing = ++this.landings;
+    this.landing = landing;
     // The neighbour's preview shows its top, so the sheet starts there too.
     this.host.body.scrollTop = 0;
     if (id !== undefined) this.options.source.go(id, side);
+    // The neighbour stays where the sheet will be until the sheet's own content is drawn and its pictures are unpacked.
+    // Then they change places, which can't be seen.
+    if (!this.full) this.finish(landing);
+    else void unpacked(this.host.body).then(() => this.finish(landing));
+  }
+
+  private finish(landing: number): void {
+    if (this.landing !== landing) return;
+    this.landing = 0;
+    this.committing = 0;
     this.refresh();
     this.spring.set(0);
   }
 
   private go(side: 1 | -1): void {
+    if (this.landing) this.finish(this.landing);
+    if (this.committing) return;
     const id = this.options.source.neighbour(side);
     if (id === undefined || !this.host.isOpen) return;
     if (this.wide || reducedMotion()) {

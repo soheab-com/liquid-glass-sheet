@@ -103,25 +103,73 @@ function say(text) {
   toasting = setTimeout(() => box.remove(), 2400);
 }
 
+// What is open comes back after a reload, sheets on sheets included ---------------------------------------------------------
+const OPEN = 'lg-sheet-demo:open';
+/** Every open sheet, from back to front, with what it takes to open it again. */
+const trail = new Map();
+/** What the sheet that is being put back looked like. */
+let returning = null;
+const bodyOf = (sheet) => sheet.element.querySelector('.lg-sheet__body');
+function remember() {
+  const at = (sheet) => ({ detent: sheet.detent, scroll: bodyOf(sheet).scrollTop });
+  const sheets = [...trail].filter(([sheet]) => sheet.isOpen).map(([sheet, about]) => ({ ...at(sheet), ...about() }));
+  try {
+    sessionStorage.setItem(OPEN, JSON.stringify({ nearby: { ...at(base), kind, text: input.value }, sheets }));
+  } catch {
+    // Not allowed here.
+  }
+}
+function remembered() {
+  try {
+    return JSON.parse(sessionStorage.getItem(OPEN));
+  } catch {
+    return null;
+  }
+}
+function putBack(sheets) {
+  const made = (id) => state.plans.find((plan) => plan.id === id);
+  const kinds = {
+    visit: ({ id, list }) => visit(id, list.map(place)),
+    share: ({ id }) => share(id),
+    plan: ({ id, plan: old, draft }) => plan(id, made(old), draft),
+    manage: ({ plan }) => made(plan) && manage(made(plan)),
+    cancel: ({ plan }) => made(plan) && cancel(made(plan)),
+    plans,
+    glass,
+  };
+  for (const about of sheets) {
+    returning = about;
+    kinds[about.name]?.(about);
+  }
+  returning = null;
+}
+addEventListener('pagehide', remember);
+// Phones may drop a page that is out of sight without another word.
+document.addEventListener('visibilitychange', () => document.hidden && remember());
+
 // Sheets ------------------------------------------------------------------------------------------------------------------
 const open = new Set();
-/** A sheet in the chosen glass, that is gone for good once it closes. */
-function show(options) {
+/** A sheet in the chosen glass, that is gone for good once it closes. `about` tells how to open it again. */
+function show(options, about) {
   const sheet = mountLiquidGlassSheet({
     ...optionsOf(),
     ...options,
+    ...(returning && { open: 'instant', initial: returning.detent }),
     onClose: () => {
       open.delete(sheet);
+      trail.delete(sheet);
       options.onClose?.();
       setTimeout(() => sheet.destroy());
     },
   });
   open.add(sheet);
+  trail.set(sheet, about);
+  if (returning) bodyOf(sheet).scrollTop = returning.scroll;
   return sheet;
 }
 
 /** Fit: as tall as the question. */
-function ask({ title, text, yes, act }) {
+function ask({ title, text, yes, act }, about) {
   const box = el(
     '<div class="ask"><h2></h2><p></p><button type="button" class="big danger"></button><button type="button" class="big">Keep it</button></div>',
   );
@@ -129,7 +177,7 @@ function ask({ title, text, yes, act }) {
   box.querySelector('p').textContent = text;
   const [sure, no] = box.querySelectorAll('button');
   sure.textContent = yes;
-  const sheet = show({ label: title, content: box, detents: ['fit'] });
+  const sheet = show({ label: title, content: box, detents: ['fit'] }, about);
   sure.onclick = async () => {
     await sheet.close();
     act();
@@ -138,18 +186,19 @@ function ask({ title, text, yes, act }) {
 }
 
 /** A form on top of another sheet. It keeps what you typed, and stays above the keyboard. */
-function plan(id, old) {
+function plan(id, old, typed) {
   const { name } = place(id);
   const tomorrow = new Date(Date.now() + 864e5).toISOString().slice(0, 10);
   const draft = old ?? { place: id, date: tomorrow, people: 2, note: '' };
-  let { people } = draft;
+  const start = typed ?? draft;
+  let { people } = start;
   const form = el(`<form>
     <label>Day<input class="field" type="date" name="date" min="${new Date().toISOString().slice(0, 10)}" required></label>
     <div class="step">People<span><button type="button" aria-label="One less">−</button><output></output><button type="button" aria-label="One more">+</button></span></div>
     <label>Note<textarea class="field" name="note" rows="3" maxlength="200" placeholder="Who brings the tea?"></textarea></label>
     <button class="big main">${old ? 'Save' : 'Plan it'}</button></form>`);
-  form.date.value = draft.date;
-  form.note.value = draft.note;
+  form.date.value = start.date;
+  form.note.value = start.note;
   const count = form.querySelector('output');
   count.textContent = people;
   const [less, more] = form.querySelectorAll('.step button');
@@ -160,12 +209,15 @@ function plan(id, old) {
   less.onclick = step(-1);
   more.onclick = step(1);
   const cancel = el('<button type="button" class="barbutton">Cancel</button>');
-  const sheet = show({
-    label: `Visit ${name}`,
-    content: () => form,
-    detents: ['large'],
-    bar: { title: name, leading: [cancel] },
-  });
+  const sheet = show(
+    {
+      label: `Visit ${name}`,
+      content: () => form,
+      detents: ['large'],
+      bar: { title: name, leading: [cancel] },
+    },
+    () => ({ name: 'plan', id, plan: old?.id, draft: { date: form.date.value, people, note: form.note.value } }),
+  );
   cancel.onclick = () => sheet.close();
   form.onsubmit = (event) => {
     event.preventDefault();
@@ -206,30 +258,33 @@ function visit(id, list = places) {
     return box;
   };
   look(id);
-  const sheet = show({
-    label: 'Place',
-    content: () => card(at),
-    detents: ['medium', 'large'],
-    peeks: {
-      preview: (index) => card(Number(index)),
-      nudge: { times: 2, key: 'outside' },
-      source: {
-        current: () => at,
-        neighbour: (side) => (list[at + side] ? at + side : undefined),
-        head: (index) => {
-          const { id, name } = list[Number(index)];
-          const head = el(`<span class="peek"><img alt="" src="${photo(id)}"><span></span></span>`);
-          head.lastChild.textContent = name;
-          return head;
-        },
-        go: (index) => {
-          at = Number(index);
-          look(list[at].id);
-          sheet.update();
+  const sheet = show(
+    {
+      label: 'Place',
+      content: () => card(at),
+      detents: ['medium', 'large'],
+      peeks: {
+        preview: (index) => card(Number(index)),
+        nudge: !returning && { times: 2, key: 'outside' },
+        source: {
+          current: () => at,
+          neighbour: (side) => (list[at + side] ? at + side : undefined),
+          head: (index) => {
+            const { id, name } = list[Number(index)];
+            const head = el(`<span class="peek"><img alt="" src="${photo(id)}"><span></span></span>`);
+            head.lastChild.textContent = name;
+            return head;
+          },
+          go: (index) => {
+            at = Number(index);
+            look(list[at].id);
+            sheet.update();
+          },
         },
       },
     },
-  });
+    () => ({ name: 'visit', id: list[at].id, list: list.map(({ id }) => id) }),
+  );
 }
 
 function share(id) {
@@ -239,7 +294,7 @@ function share(id) {
     `<div class="ask"><h2></h2><button type="button" class="big main">Copy the link</button>${navigator.share ? '<button type="button" class="big">Send it with…</button>' : ''}</div>`,
   );
   box.querySelector('h2').textContent = `Share ${name}`;
-  const sheet = show({ label: `Share ${name}`, content: box, detents: ['fit'] });
+  const sheet = show({ label: `Share ${name}`, content: box, detents: ['fit'] }, () => ({ name: 'share', id }));
   const [copy, send] = box.querySelectorAll('button');
   copy.onclick = async () => {
     try {
@@ -279,19 +334,22 @@ function plans() {
   };
   draw();
   watching.add(draw);
-  const sheet = show({
-    label: 'Your visits',
-    content: box,
-    bar: { title: 'Your visits', close: true },
-    placement: state.side,
-    movable: ['left', 'right', 'bottom'],
-    wide: { from: false },
-    onPlacement(place) {
-      state.side = place;
-      store();
+  const sheet = show(
+    {
+      label: 'Your visits',
+      content: box,
+      bar: { title: 'Your visits', close: true },
+      placement: state.side,
+      movable: ['left', 'right', 'bottom'],
+      wide: { from: false },
+      onPlacement(place) {
+        state.side = place;
+        store();
+      },
+      onClose: () => watching.delete(draw),
     },
-    onClose: () => watching.delete(draw),
-  });
+    () => ({ name: 'plans' }),
+  );
   watching.add(() => sheet.isOpen && sheet.update());
 }
 function manage(made) {
@@ -301,7 +359,7 @@ function manage(made) {
   );
   box.querySelector('h2').textContent = name;
   box.querySelector('p').textContent = [nice(made.date), made.note].filter(Boolean).join('. ');
-  const sheet = show({ label: name, content: box, detents: ['fit'] });
+  const sheet = show({ label: name, content: box, detents: ['fit'] }, () => ({ name: 'manage', plan: made.id }));
   const [change, stop] = box.querySelectorAll('button');
   change.onclick = async () => {
     await sheet.close();
@@ -309,8 +367,13 @@ function manage(made) {
   };
   stop.onclick = async () => {
     await sheet.close();
-    ask({
-      title: `Cancel ${name}?`,
+    cancel(made);
+  };
+}
+function cancel(made) {
+  ask(
+    {
+      title: `Cancel ${place(made.place).name}?`,
       text: `Your visit on ${nice(made.date)} will be gone.`,
       yes: 'Cancel the visit',
       act() {
@@ -320,21 +383,25 @@ function manage(made) {
         changed();
         say('Cancelled');
       },
-    });
-  };
+    },
+    () => ({ name: 'cancel', plan: made.id }),
+  );
 }
 
 /** The glass itself, for every sheet that is open. */
 function glass() {
-  show({
-    label: 'The glass',
-    content: lookControls(() => {
-      for (const sheet of open) sheet.setOptions(optionsOf());
-    }, true),
-    detents: ['fit'],
-    bar: { title: 'The glass', close: true },
-    backdrop: { dim: 0 },
-  });
+  show(
+    {
+      label: 'The glass',
+      content: lookControls(() => {
+        for (const sheet of open) sheet.setOptions(optionsOf());
+      }, true),
+      detents: ['fit'],
+      bar: { title: 'The glass', close: true },
+      backdrop: { dim: 0 },
+    },
+    () => ({ name: 'glass' }),
+  );
 }
 
 // Nearby: always there, and the page behind it stays usable until it's all the way up -----------------------------------
@@ -346,7 +413,12 @@ const nearby = el(
   `<div><label class="find">${icon('search')}<input type="search" placeholder="Find a place" aria-label="Find a place" enterkeyhint="search"></label><div class="kinds" role="group" aria-label="Kind" data-sheet-no-drag></div><ul class="places"></ul></div>`,
 );
 const input = nearby.querySelector('input');
-let kind = 'All';
+// A link to a place starts there, but not when it's only the page being loaded again.
+const asked = places.find(({ id }) => id === location.hash.slice(1));
+const fresh = performance.getEntriesByType('navigation')[0]?.type === 'navigate';
+const last = asked && fresh ? null : remembered();
+input.value = last?.nearby.text ?? '';
+let kind = last?.nearby.kind ?? 'All';
 for (const name of ['All', 'Saved', 'Water', 'Mountains', 'Forest']) {
   const button = el(`<button type="button" aria-pressed="${name === kind}">${name}</button>`);
   button.onclick = () => {
@@ -387,7 +459,8 @@ const base = mountLiquidGlassSheet({
   content: nearby,
   className: 'nearby',
   detents: [128, 'medium', 'large'],
-  initial: 1,
+  initial: last?.nearby.detent ?? 1,
+  open: last ? 'instant' : true,
   modal: false,
   modalFrom: 2,
   dismissible: false,
@@ -414,6 +487,8 @@ badge();
 calendar.onclick = plans;
 tune.onclick = glass;
 list();
-const asked = places.find(({ id }) => id === location.hash.slice(1));
-look(asked?.id ?? state.at);
-if (asked) visit(asked.id);
+look((last ? null : asked?.id) ?? state.at);
+if (last) {
+  bodyOf(base).scrollTop = last.nearby.scroll;
+  putBack(last.sheets);
+} else if (asked) visit(asked.id);

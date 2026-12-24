@@ -178,6 +178,7 @@ class Sheet implements LiquidGlassSheet, StackedSheet, GestureHost {
     this.apply();
     this.update();
     if (options.open !== false) void this.open();
+    if (options.open === 'instant') this.spring.finish();
   }
 
   /** The layer is made when the sheet first opens, so a closed sheet leaves nothing on the page. */
@@ -269,6 +270,7 @@ class Sheet implements LiquidGlassSheet, StackedSheet, GestureHost {
       if (this.peeks && this.opened) this.peeks.mount(this.layer);
     }
     this.applied = { bar: options.bar, peeks: options.peeks };
+    this.peeks?.dress();
 
     this.watchWide();
 
@@ -594,6 +596,7 @@ class Sheet implements LiquidGlassSheet, StackedSheet, GestureHost {
       else element.style.setProperty('--lg-sheet-transparency', String(asked));
       // For the page's own styles: how clear it was meant to be, 0 to 1.
       element.style.setProperty('--lg-sheet-clear', (asked / 100).toFixed(2));
+      this.peeks?.dress();
     };
     if (glass.adapt === false) {
       show(wanted);
@@ -1028,6 +1031,10 @@ class Sheet implements LiquidGlassSheet, StackedSheet, GestureHost {
     if (this.returnFocus instanceof HTMLElement && this.returnFocus.isConnected) {
       this.returnFocus.focus({ preventScroll: true });
     }
+    // What had it may be gone by now. A sheet that blocks the page needs it, for Escape and the Tab key.
+    const under = topSheet();
+    if (under?.blocking && !under.element.contains(document.activeElement))
+      under.element.focus({ preventScroll: true });
     this.element.dispatchEvent(new CustomEvent('lg-sheet:close', { bubbles: true }));
     this.options.onClose?.(this);
     const resolve = this.resolveClose;

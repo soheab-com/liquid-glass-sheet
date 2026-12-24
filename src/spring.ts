@@ -17,6 +17,8 @@ export interface Spring {
   /** Jump with no motion: during a drag, and for a first placement. */
   set(next: number): void;
   stop(): void;
+  /** Arrive now, with no more motion. */
+  finish(): void;
   /** Change how it moves from now on, keeping its current speed. */
   tune(options: Pick<SpringOptions, 'response' | 'dampingRatio'>): void;
   readonly value: number;
@@ -110,6 +112,9 @@ export function createSpring(
       cancelAnimationFrame(frame);
       frame = 0;
       velocity = 0;
+    },
+    finish() {
+      if (frame) settle();
     },
     tune(options) {
       const r = options.response ?? response;

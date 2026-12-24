@@ -3,6 +3,7 @@ import hljs from 'highlight.js/lib/core';
 import typescript from 'highlight.js/lib/languages/typescript';
 import { mountLiquidGlassSheet } from '../../src/index.ts';
 import { asset, credit, el } from '../common.js';
+import { stay } from '../stay.ts';
 
 hljs.registerLanguage('ts', typescript);
 document.querySelector('.credit').textContent = credit;
@@ -697,6 +698,8 @@ for (const [at, tab] of tabs.entries()) {
     next.focus();
   };
 }
+
+stay('docs', '.contents > none', '[role=tab]');
 
 // The contents, and where you are in them. ----------------------------------------------------------------------------
 const wide = matchMedia('(min-width: 1000px)');

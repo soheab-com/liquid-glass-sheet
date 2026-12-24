@@ -242,8 +242,11 @@ export interface LiquidGlassSheetOptions {
   handle?: string;
   /** Extra class names on the sheet. */
   className?: string;
-  /** Open as soon as it's mounted. Default true. */
-  open?: boolean;
+  /**
+   * Open as soon as it's mounted. `instant` skips the motion, for a sheet that was already open, such as before a
+   * reload. Default true.
+   */
+  open?: boolean | 'instant';
   onOpen?: (sheet: LiquidGlassSheet) => void;
   onClose?: (sheet: LiquidGlassSheet) => void;
   onDetent?: (index: number, sheet: LiquidGlassSheet) => void;

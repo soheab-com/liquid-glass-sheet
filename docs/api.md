@@ -35,7 +35,7 @@ Creates a sheet and opens it, unless `open: false`.
 | `container` | `document.body` | Where the sheet's layer goes |
 | `handle` | | A selector for more parts of the content it can be dragged by, like your own header |
 | `className` | | Extra classes on the sheet |
-| `open` | `true` | Open as soon as it's mounted |
+| `open` | `true` | Open as soon as it's mounted. `'instant'` skips the motion, for a sheet that was open before a reload |
 | `onOpen`, `onClose`, `onDetent`, `onPlacement`, `onPaint` | | Callbacks |
 
 ### Instance
@@ -60,7 +60,7 @@ The sheet element fires `lg-sheet:open`, `lg-sheet:close`, `lg-sheet:detent` (wi
 
 ## CSS custom properties
 
-Set these on `.lg-sheet` or any ancestor: `--lg-sheet-background`, `--lg-sheet-transparency`, `--lg-sheet-blur`, `--lg-sheet-radius`, `--lg-sheet-text`, `--lg-sheet-accent`, `--lg-sheet-rim`, `--lg-sheet-highlight`, `--lg-sheet-shadow`, `--lg-sheet-grabber`, `--lg-sheet-grabber-width`, `--lg-sheet-light-angle`, `--lg-sheet-padding`, `--lg-sheet-max-width`, `--lg-sheet-top-gap`, `--lg-sheet-width`, `--lg-sheet-z-index`, `--lg-sheet-backdrop-color`, `--lg-sheet-clear` (read it: how clear the glass is meant to be, 0 to 1), `--lg-sheet-solid` (the solid colour under neighbouring sheets that peek out).
+Set these on `.lg-sheet` or any ancestor: `--lg-sheet-background`, `--lg-sheet-transparency`, `--lg-sheet-blur`, `--lg-sheet-radius`, `--lg-sheet-text`, `--lg-sheet-accent`, `--lg-sheet-rim`, `--lg-sheet-highlight`, `--lg-sheet-shadow`, `--lg-sheet-grabber`, `--lg-sheet-grabber-width`, `--lg-sheet-light-angle`, `--lg-sheet-padding`, `--lg-sheet-max-width`, `--lg-sheet-top-gap`, `--lg-sheet-width`, `--lg-sheet-z-index`, `--lg-sheet-backdrop-color`, `--lg-sheet-clear` (read it: how clear the glass is meant to be, 0 to 1).
 
 ## Data attributes
 

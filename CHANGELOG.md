@@ -16,6 +16,7 @@ All notable changes to this package are listed here. The format follows [Keep a 
 - Sheets that leave the page usable, and turn modal from a chosen height.
 - A bar that stays put while the content scrolls.
 - Peeks and swiping between items, with an optional first-use nudge.
+- `open: 'instant'`, for putting back a sheet that was open before a reload.
 - Sheets on sheets.
 - A centred card or side panel on wide screens, with dragging there as an option.
 - Fields kept above the on-screen keyboard.

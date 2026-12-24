@@ -3,6 +3,7 @@ import hljs from 'highlight.js/lib/core';
 import cssLanguage from 'highlight.js/lib/languages/css';
 import typescriptLanguage from 'highlight.js/lib/languages/typescript';
 import xml from 'highlight.js/lib/languages/xml';
+import { stay } from '../stay.js';
 import * as code from './code.js';
 import { type Config, type Control, defaults, groups, load, save } from './config.js';
 import { cleanCss } from './custom-css.js';
@@ -258,3 +259,4 @@ addEventListener('hashchange', () => {
 
 drawControls();
 rebuild();
+stay('builder', '#controls > details', '[data-tab], [data-device]');
