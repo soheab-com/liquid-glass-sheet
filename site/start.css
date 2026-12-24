@@ -8,6 +8,7 @@ main::after { content: ''; position: absolute; inset: 0 0 auto; height: 56%; bac
 .words { position: absolute; z-index: 1; inset: 0 0 auto; padding: calc(env(safe-area-inset-top, 0px) + 6svh) clamp(20px, 5vw, 72px) 0; color: #0a1f4b; }
 .words h1 { max-width: 6.4em; font: 700 clamp(56px, 16.5vw, 150px)/.9 Funnel, system-ui, sans-serif; letter-spacing: -.045em; text-wrap: balance; }
 .words p { max-width: 24ch; margin-top: 18px; font-size: clamp(19px, 2.2vw, 26px); font-weight: 500; line-height: 1.3; }
+.words .family { margin-top: 4px; font-size: 16px; font-weight: 600; } .family a { display: inline-block; padding: 11px 0; color: inherit; text-underline-offset: 4px; }
 .plain { position: fixed; inset: auto 20px 20px; display: flex; gap: 20px; padding: 18px; border-radius: 20px; background: #fff; }
 
 .home { display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px; padding-bottom: 12px; }
