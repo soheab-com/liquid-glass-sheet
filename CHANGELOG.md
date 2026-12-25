@@ -2,7 +2,7 @@
 
 All notable changes to this package are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/).
 
-## Unreleased
+## [1.0.0] - 2026-12-25
 
 ### Added
 
@@ -25,3 +25,5 @@ All notable changes to this package are listed here. The format follows [Keep a 
 - Fields kept above the on-screen keyboard.
 - Glass settings and CSS custom properties for every part of the look.
 - React and Vue components and a `<glass-sheet>` custom element.
+
+[1.0.0]: https://github.com/soheab-com/liquid-glass-sheet/releases/tag/v1.0.0

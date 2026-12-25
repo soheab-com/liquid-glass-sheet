@@ -11,7 +11,7 @@ A bottom sheet for the web in the style of iOS, made to sit next to the [Liquid 
 It isn't on npm yet, so install it from GitHub:
 
 ```sh
-npm install github:soheab-com/liquid-glass-sheet
+npm install github:soheab-com/liquid-glass-sheet#v1.0.0
 ```
 
 It has no dependencies. Load the stylesheet through your bundler (`import '@soheab-com/liquid-glass-sheet/sheet.css'`) or with a `<link>`. Importing the package during server rendering is safe; it only touches the DOM when you mount a sheet.
