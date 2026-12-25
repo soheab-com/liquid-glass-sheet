@@ -1,3 +1,4 @@
+export { type BentEdge, bendEdge } from './bend.js';
 export { mountLiquidGlassSheet } from './sheet.js';
 export type { Spring, SpringOptions } from './spring.js';
 export { createSpring, rubberBand, rubberBanded } from './spring.js';

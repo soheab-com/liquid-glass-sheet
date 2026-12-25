@@ -135,3 +135,24 @@ test('without it nothing is painted', async ({ page }) => {
   await page.waitForTimeout(400);
   await expect(edge(page)).toHaveCount(0);
 });
+
+test('a panel of your own can have the same edge', async ({ page }) => {
+  await page.evaluate(async () => {
+    const panel = document.createElement('div');
+    panel.style.cssText = 'position:fixed;z-index:9;left:0;right:0;bottom:0;height:300px;border-radius:28px 28px 0 0';
+    document.body.append(panel);
+    // biome-ignore lint/suspicious/noExplicitAny: test hook
+    const w = window as any;
+    w.edge = w.sheets.bendEdge(panel);
+  });
+  await expect(edge(page)).toHaveCSS('opacity', '1');
+  expect(await painted(page, 5, 600)).toEqual({ left: 0, top: 0, color: [200, 30, 60, 260] });
+  const call = (name: string) =>
+    page.evaluate((name) => (window as unknown as { edge: Record<string, () => void> }).edge[name]!(), name);
+  await call('hide');
+  await expect(edge(page)).toHaveCSS('opacity', '0');
+  await call('refresh');
+  await expect(edge(page)).toHaveCSS('opacity', '1');
+  await call('destroy');
+  await expect(edge(page)).toHaveCount(0);
+});

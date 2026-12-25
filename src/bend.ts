@@ -43,7 +43,12 @@ export function edgePixels(width: number, height: number, corner: number, fade: 
  * Paints what is on the screen, without open sheets: backgrounds and pictures, each where it is. Text only with `words`:
  * letters upside down in the edge can look like a mistake. Yields as it goes, so it can be spread over frames.
  */
-function* paintBehind(canvas: HTMLCanvasElement, words: boolean, again: () => void): Generator<void, boolean> {
+function* paintBehind(
+  canvas: HTMLCanvasElement,
+  above: HTMLElement,
+  words: boolean,
+  again: () => void,
+): Generator<void, boolean> {
   const context = canvas.getContext('2d');
   if (!context) return false;
   const pen = context;
@@ -112,7 +117,7 @@ function* paintBehind(canvas: HTMLCanvasElement, words: boolean, again: () => vo
     }
   }
   function* paint(element: Element, alpha: number): Generator<void, void> {
-    if (++looked > MOST || element.classList.contains('lg-sheet-layer')) return;
+    if (++looked > MOST || element === above || element.classList.contains('lg-sheet-layer')) return;
     const style = getComputedStyle(element);
     const own = alpha * Number(style.opacity);
     if (style.display === 'none' || !own) return;
@@ -197,6 +202,8 @@ const release = (surface: HTMLElement) => {
 };
 
 export interface Bend {
+  /** Out of sight until the next `refresh()` is done. */
+  hide(): void;
   /** The page may have changed. */
   refresh(): void;
   /** The sheet moved. `dim` is how dark the backdrop is now, `color` what colour. */
@@ -231,6 +238,7 @@ export function mountBend(sheet: HTMLElement, whole: () => boolean, words: () =>
   let flipped = false;
   let gone = false;
   let paintedAt = -Infinity;
+  let hidden = false;
   /** The page changed while it was being painted. */
   let stale = false;
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -287,8 +295,9 @@ export function mountBend(sheet: HTMLElement, whole: () => boolean, words: () =>
     if (gone) return;
     placed = '';
     place(last.dim, last.color);
-    box.style.visibility = ready && drawn ? '' : 'hidden';
-    box.style.opacity = ready && drawn ? '1' : '0';
+    const seen = ready && drawn && !hidden;
+    box.style.visibility = seen ? '' : 'hidden';
+    box.style.opacity = seen ? '1' : '0';
   }
 
   function place(dim: number, color: string): void {
@@ -336,7 +345,7 @@ export function mountBend(sheet: HTMLElement, whole: () => boolean, words: () =>
       }
       if (!painting) {
         next = document.createElement('canvas');
-        painting = paintBehind(next, words(), refresh);
+        painting = paintBehind(next, sheet, words(), refresh);
       }
       while (performance.now() - start < budget) {
         const { done, value } = painting.next();
@@ -344,6 +353,8 @@ export function mountBend(sheet: HTMLElement, whole: () => boolean, words: () =>
         void still(next).then((shown) => {
           frameId = 0;
           if (gone) return;
+          // What was painted while it moved is no good any more.
+          if (!stale) hidden = false;
           paintedAt = performance.now();
           drawn = value;
           then = from;
@@ -375,6 +386,11 @@ export function mountBend(sheet: HTMLElement, whole: () => boolean, words: () =>
   return {
     refresh,
     place,
+    hide() {
+      hidden = true;
+      if (frameId) stale = true;
+      show();
+    },
     destroy() {
       gone = true;
       clearTimeout(timer);
@@ -383,4 +399,30 @@ export function mountBend(sheet: HTMLElement, whole: () => boolean, words: () =>
       release(surface);
     },
   };
+}
+
+export interface BentEdge {
+  /** What's behind it changed, or it stands somewhere else now. */
+  refresh(): void;
+  /** Out of sight, for while something moves. It comes back after `refresh()`. */
+  hide(): void;
+  destroy(): void;
+}
+/** The bent edge of the sheet, for a panel of your own that lies on top of the page. */
+export function bendEdge(
+  element: HTMLElement,
+  options: {
+    /** Bend text as well. Default false. */
+    text?: boolean;
+    /** For a panel that shows all its edges, instead of one along the bottom. Default false. */
+    whole?: boolean;
+  } = {},
+): BentEdge {
+  const { refresh, hide, destroy } = mountBend(
+    element,
+    () => options.whole === true,
+    () => options.text === true,
+  );
+  refresh();
+  return { refresh, hide, destroy };
 }

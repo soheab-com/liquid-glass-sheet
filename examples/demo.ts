@@ -1,4 +1,4 @@
-import { type LiquidGlassSheetOptions, mountLiquidGlassSheet, type SheetItemId } from '../src/index.js';
+import { bendEdge, type LiquidGlassSheetOptions, mountLiquidGlassSheet, type SheetItemId } from '../src/index.js';
 
 const filler = document.querySelector('.filler')!;
 for (let i = 1; i <= 40; i++) filler.insertAdjacentHTML('beforeend', `<li>Something on the page, row ${i}</li>`);
@@ -143,4 +143,4 @@ for (const button of document.querySelectorAll<HTMLButtonElement>('[data-demo]')
     sheet = mountLiquidGlassSheet({ ...demos[button.dataset.demo!](), onClose: (closed) => closed.destroy() });
   });
 }
-Object.assign(window, { sheets: { mountLiquidGlassSheet } });
+Object.assign(window, { sheets: { bendEdge, mountLiquidGlassSheet } });

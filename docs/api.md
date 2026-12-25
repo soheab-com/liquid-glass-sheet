@@ -62,9 +62,11 @@ The sheet element fires `lg-sheet:open`, `lg-sheet:close`, `lg-sheet:detent` (wi
 
 `glass.refraction: 'rim'` bends what's behind the sheet along its edge only, in every browser. The page is painted once onto a canvas while the sheet is open, and again when it scrolls or changes size, so dragging stays light. Pictures and colours bend; text only with `refractionText: true`, since letters come out mirrored right at the edge. It shows on sheets right above the page that reach the edges, not on floating ones or on a sheet over another sheet, and not when reduced transparency is asked for.
 
+`bendEdge(element, { text?, whole? })` gives the same edge to a panel of your own, one that is on top of the page and has a position. Call `hide()` while it or what's behind it moves, `refresh()` once that stands still, and `destroy()` at the end. Set `--lg-sheet-bend-tint` on the panel to its own background.
+
 ## CSS custom properties
 
-Set these on `.lg-sheet` or any ancestor: `--lg-sheet-background`, `--lg-sheet-transparency`, `--lg-sheet-blur`, `--lg-sheet-radius`, `--lg-sheet-text`, `--lg-sheet-accent`, `--lg-sheet-rim`, `--lg-sheet-highlight`, `--lg-sheet-shadow`, `--lg-sheet-grabber`, `--lg-sheet-grabber-width`, `--lg-sheet-light-angle`, `--lg-sheet-padding`, `--lg-sheet-max-width`, `--lg-sheet-top-gap`, `--lg-sheet-width`, `--lg-sheet-z-index`, `--lg-sheet-backdrop-color`, `--lg-sheet-clear` (read it: how clear the glass is meant to be, 0 to 1).
+Set these on `.lg-sheet` or any ancestor: `--lg-sheet-background`, `--lg-sheet-transparency`, `--lg-sheet-blur`, `--lg-sheet-saturation` (1.7), `--lg-sheet-radius`, `--lg-sheet-text`, `--lg-sheet-accent`, `--lg-sheet-rim`, `--lg-sheet-highlight`, `--lg-sheet-shadow`, `--lg-sheet-grabber`, `--lg-sheet-grabber-width`, `--lg-sheet-light-angle`, `--lg-sheet-padding`, `--lg-sheet-max-width`, `--lg-sheet-top-gap`, `--lg-sheet-width`, `--lg-sheet-z-index`, `--lg-sheet-backdrop-color`, `--lg-sheet-clear` (read it: how clear the glass is meant to be, 0 to 1).
 
 ## Data attributes
 

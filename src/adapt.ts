@@ -16,7 +16,7 @@ const COLUMNS = 26;
 /** Looking further than this costs more than it tells. */
 const MOST = 700;
 /** Contrast the text gets over all but the most difficult spots. A soft halo around it does the rest. */
-const CONTRAST = 3.8;
+const CONTRAST = 4.5;
 
 let paper: CanvasRenderingContext2D | null = null;
 const pictures = new Map<string, HTMLImageElement>();
@@ -184,8 +184,8 @@ export function judge(
 ): Verdict {
   const { spots } = behind;
   // Light text has trouble with the brightest spots, dark text with the darkest. A few may stay difficult.
-  const dark = spots[Math.floor(spots.length * 0.12)] ?? 0;
-  const light = spots[Math.floor(spots.length * 0.88)] ?? 1;
+  const dark = spots[Math.floor(spots.length * 0.06)] ?? 0;
+  const light = spots[Math.floor(spots.length * 0.94)] ?? 1;
   const needs = ({ text, surface }: Ink): number => {
     const hard = text > surface ? light : dark;
     for (let tint = wanted; tint < 1; tint += 0.03)
