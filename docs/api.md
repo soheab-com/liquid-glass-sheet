@@ -58,6 +58,10 @@ Creates a sheet and opens it, unless `open: false`.
 
 The sheet element fires `lg-sheet:open`, `lg-sheet:close`, `lg-sheet:detent` (with `detail.index`) and `lg-sheet:placement` (with `detail.placement`). They bubble.
 
+### A bent edge
+
+`glass.refraction: 'rim'` bends what's behind the sheet along its edge only, in every browser. The page is painted once onto a canvas while the sheet is open, and again when it scrolls or changes size, so dragging stays light. Pictures and colours bend; text is left out. It shows on sheets right above the page that reach the edges, not on floating ones or on a sheet over another sheet, and not when reduced transparency is asked for.
+
 ## CSS custom properties
 
 Set these on `.lg-sheet` or any ancestor: `--lg-sheet-background`, `--lg-sheet-transparency`, `--lg-sheet-blur`, `--lg-sheet-radius`, `--lg-sheet-text`, `--lg-sheet-accent`, `--lg-sheet-rim`, `--lg-sheet-highlight`, `--lg-sheet-shadow`, `--lg-sheet-grabber`, `--lg-sheet-grabber-width`, `--lg-sheet-light-angle`, `--lg-sheet-padding`, `--lg-sheet-max-width`, `--lg-sheet-top-gap`, `--lg-sheet-width`, `--lg-sheet-z-index`, `--lg-sheet-backdrop-color`, `--lg-sheet-clear` (read it: how clear the glass is meant to be, 0 to 1).

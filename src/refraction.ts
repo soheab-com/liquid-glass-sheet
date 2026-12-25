@@ -1,7 +1,7 @@
 const svgNamespace = 'http://www.w3.org/2000/svg';
 let filterSequence = 0;
 
-function svgElement<K extends keyof SVGElementTagNameMap>(
+export function svgElement<K extends keyof SVGElementTagNameMap>(
   name: K,
   attributes: Record<string, number | string>,
 ): SVGElementTagNameMap[K] {
@@ -16,7 +16,7 @@ function svgElement<K extends keyof SVGElementTagNameMap>(
  * near the edge; bent copies of the backdrop (Safari, Firefox) use it, since their bounding-box filters are tuned for
  * it.
  */
-export type RimKind = 'clear' | 'lens' | 'fold';
+export type RimKind = 'clear' | 'lens' | 'fold' | 'edge';
 
 interface RimShape {
   rim: number;
@@ -73,6 +73,8 @@ export function rimShape(radius: number, kind: RimKind): RimShape {
     return { rim, scale: Math.ceil(rim * 1.05), kind };
   }
   // A band about a third of the surface deep bends like a thick lens and mirrors the content; the center stays clear.
+  // The same for the edge of a sheet, which has room for a broader one.
+  if (kind === 'edge') return { rim: Math.max(6, radius * 0.95), scale: Math.round(radius * 3), kind };
   if (kind === 'fold') return { rim: Math.max(6, radius * 0.7), scale: Math.round(radius * 3), kind };
   // The rim covers most of the radius. Content near the edge is drawn in and squeezed, with a thin mirrored sliver
   // right at the outline where the surface is steepest; the flat middle stays clear.
@@ -128,7 +130,7 @@ export function rimPixels(width: number, height: number, corner: number, kind: R
         // Each pixel shows the backdrop from a flattened depth, so the whole bevel repeats a thin strip near the edge.
         const depth = Math.min(rim, Math.max(0, radius - length));
         outward = depth - rim * (depth / rim) ** 4;
-      } else if (kind === 'fold') {
+      } else if (kind === 'fold' || kind === 'edge') {
         const edge = Math.min(1, Math.max(0, (length - radius + rim) / rim));
         // Convex profile: flat inside, steep at the edge, so content folds over near the rim.
         outward = (-(1 - Math.sqrt(1 - edge * edge)) * scale) / 2;
@@ -171,14 +173,18 @@ function rimMap(width: number, height: number, corner: number, kind: RimKind): s
   return url;
 }
 
-function drawRimMap(width: number, height: number, corner: number, kind: RimKind): string | null {
+const drawRimMap = (width: number, height: number, corner: number, kind: RimKind): string | null =>
+  drawPixels(width, height, rimPixels(width, height, corner, kind));
+
+/** RGBA pixels as the address of a picture. */
+export function drawPixels(width: number, height: number, pixels: Uint8ClampedArray): string | null {
   const canvas = document.createElement('canvas');
   canvas.width = width;
   canvas.height = height;
   const context = canvas.getContext('2d');
   if (!context) return null;
   const image = context.createImageData(width, height);
-  image.data.set(rimPixels(width, height, corner, kind));
+  image.data.set(pixels);
   context.putImageData(image, 0, 0);
   return canvas.toDataURL();
 }
@@ -225,6 +231,33 @@ function dispersed(scale: number, clear: boolean): SVGElement[] {
 }
 /** How much more blue bends than green, and red less, as a share of the bend. */
 const DISPERSION = 0.06;
+
+/** Makes a filter in bounding-box units bend what it's put on by `map`, `scale` pixels at most. */
+export function fillBend(filter: SVGFilterElement, map: string, width: number, height: number, scale: number): void {
+  // In bounding-box units the displacement scales with each side, so the scale is given per the shorter side and
+  // the longer axis is squeezed to match: the bend comes out the same number of pixels both ways.
+  const short = Math.min(width, height);
+  const kx = short / width;
+  const ky = short / height;
+  for (const [name, value] of Object.entries({ x: 0, y: 0, width: 1, height: 1 }))
+    filter.setAttribute(name, String(value));
+  filter.replaceChildren(
+    svgElement('feImage', { href: map, x: 0, y: 0, width: 1, height: 1, preserveAspectRatio: 'none', result: 'raw' }),
+    svgElement('feColorMatrix', {
+      in: 'raw',
+      type: 'matrix',
+      result: 'rim',
+      values: `${kx} 0 0 0 ${(1 - kx) / 2} 0 ${ky} 0 0 ${(1 - ky) / 2} 0 0 1 0 0 0 0 0 1 0`,
+    }),
+    svgElement('feDisplacementMap', {
+      in: 'SourceGraphic',
+      in2: 'rim',
+      xChannelSelector: 'R',
+      yChannelSelector: 'G',
+      scale: scale / short,
+    }),
+  );
+}
 
 const filterProperty = '--lg-sheet-refraction-filter';
 const blurProperty = '--lg-sheet-blur';
@@ -643,29 +676,7 @@ export function mountRefraction(nav: HTMLElement, mode: RefractionMode, chosen?:
       return;
     }
     if (layer.width !== width || layer.height !== height || !layer.copy) return;
-    // In bounding-box units the displacement scales with each side, so the scale is given per the shorter side and
-    // the longer axis is squeezed to match: the bend comes out the same number of pixels both ways.
-    const short = Math.min(width, height);
-    const kx = short / width;
-    const ky = short / height;
-    for (const [name, value] of Object.entries({ x: 0, y: 0, width: 1, height: 1 }))
-      layer.filter.setAttribute(name, String(value));
-    layer.filter.replaceChildren(
-      svgElement('feImage', { href: map, x: 0, y: 0, width: 1, height: 1, preserveAspectRatio: 'none', result: 'raw' }),
-      svgElement('feColorMatrix', {
-        in: 'raw',
-        type: 'matrix',
-        result: 'rim',
-        values: `${kx} 0 0 0 ${(1 - kx) / 2} 0 ${ky} 0 0 ${(1 - ky) / 2} 0 0 1 0 0 0 0 0 1 0`,
-      }),
-      svgElement('feDisplacementMap', {
-        in: 'SourceGraphic',
-        in2: 'rim',
-        xChannelSelector: 'R',
-        yChannelSelector: 'G',
-        scale: scale / short,
-      }),
-    );
+    fillBend(layer.filter, map, width, height, scale);
     layer.filter.id = `${layer.filter.id.replace(/-v\d+$/, '')}-v${++layer.version}`;
     layer.twin?.remove();
     layer.twin = layer.filter.cloneNode(true) as SVGFilterElement;

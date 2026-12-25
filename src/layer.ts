@@ -141,6 +141,7 @@ export function paintPage(lift: number, options: SheetStepBackOptions | null): v
   if (lift <= 0.001 || !options) {
     for (const [element, style] of painted) element.style.cssText = style;
     painted.clear();
+    moved = { scale: 1, y: 0 };
     root.classList.remove('lg-sheet-stepped-back');
     return;
   }
@@ -162,6 +163,7 @@ export function paintPage(lift: number, options: SheetStepBackOptions | null): v
     }
     root.classList.add('lg-sheet-stepped-back');
   }
+  moved = { scale: 1 - lift * scale, y: lift * offset };
   // Leaning back needs a distance to be seen from, or it would only look squashed.
   const lean = tilt ? `perspective(${Math.round(window.innerHeight * 1.4)}px) ` : '';
   const transform = `${lean}translate3d(0, ${lift * offset}px, 0) scale(${1 - lift * scale})${tilt ? ` rotateX(${lift * tilt}deg)` : ''}`;
@@ -170,6 +172,10 @@ export function paintPage(lift: number, options: SheetStepBackOptions | null): v
     if (dim) element.style.filter = `brightness(${1 - lift * dim})`;
   }
 }
+
+/** How far the page has stepped back now: its size, and how much lower it is. */
+export const pageMove = (): { scale: number; y: number } => moved;
+let moved = { scale: 1, y: 0 };
 
 function stepBackTargets(options: SheetStepBackOptions): HTMLElement[] {
   const { targets } = options;

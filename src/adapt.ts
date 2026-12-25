@@ -29,7 +29,7 @@ const brightness = (r: number, g: number, b: number): number =>
   0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b);
 
 /** The part of a picture that shows in a box, as `object-fit` or `background-size` cut it. */
-function cut(width: number, height: number, box: DOMRect, fit: string, position: string) {
+export function cut(width: number, height: number, box: DOMRect, fit: string, position: string) {
   if (fit !== 'cover' && fit !== 'none') return { x: 0, y: 0, w: width, h: height };
   const scale = Math.max(box.width / width, box.height / height);
   const [w, h] = [box.width / scale, box.height / scale];
@@ -38,7 +38,7 @@ function cut(width: number, height: number, box: DOMRect, fit: string, position:
 }
 
 /** The children from back to front: what is positioned lies over what isn't, and `z-index` decides among those. */
-function inOrder(element: Element): Element[] {
+export function inOrder(element: Element): Element[] {
   const layers = [...element.children].map((child) => {
     const { position, zIndex } = getComputedStyle(child);
     const z = Number.parseInt(zIndex, 10);
@@ -48,7 +48,7 @@ function inOrder(element: Element): Element[] {
 }
 
 /** A background picture by its address, once it's there. Asks again when it has loaded. */
-function picture(url: string, loaded: () => void): HTMLImageElement | null {
+export function picture(url: string, loaded: () => void): HTMLImageElement | null {
   let image = pictures.get(url);
   if (!image) {
     image = new Image();

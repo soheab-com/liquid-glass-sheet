@@ -71,9 +71,10 @@ export interface SheetGlassOptions {
   rim?: boolean;
   /**
    * Bend what's behind the sheet's edge like a lens. Chromium bends the live backdrop; Safari and Firefox bend a copy
-   * of the elements marked `data-sheet-refract`. Default false.
+   * of the elements marked `data-sheet-refract`. `'rim'` bends only at the edge, in every browser and without marking
+   * anything, and leaves the rest frosted: light enough for a phone. Default false.
    */
-  refraction?: boolean;
+  refraction?: boolean | 'rim';
   /** Top corner radius, any CSS length. Default 28px. */
   radius?: string;
   /** Extra colours: `accent`, `text`, `rim`, `highlight`, `shadow`, `grabber`. */

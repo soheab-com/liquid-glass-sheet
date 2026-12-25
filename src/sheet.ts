@@ -3,6 +3,7 @@
 
 import { brightnessOf, type Ink, judge, lookBehind } from './adapt.js';
 import { createBar } from './bar.js';
+import { type Bend, mountBend } from './bend.js';
 import { attachGestures, type GestureHost } from './gestures.js';
 import { watchKeyboard } from './keyboard.js';
 import {
@@ -72,6 +73,9 @@ class Sheet implements LiquidGlassSheet, StackedSheet, GestureHost {
   private readonly stopKeyboard: () => void;
   private readonly rims = createRims();
   private refraction: ReturnType<typeof mountRefraction> | null = null;
+  private bend: Bend | null = null;
+  /** Something else than the sheet moving asked for another look at what's behind it. */
+  private pageChanged = true;
   private peeks: Peeks | null = null;
   private readonly container: HTMLElement;
   private readonly contained: boolean;
@@ -164,14 +168,18 @@ class Sheet implements LiquidGlassSheet, StackedSheet, GestureHost {
     this.detachGestures = attachGestures(this);
     this.stopKeyboard = watchKeyboard(this.element, () => this.options.keyboard !== false && this.opened);
     this.resizeObserver = new ResizeObserver(() => this.remeasure());
-    window.addEventListener('resize', () => this.remeasure(), { signal: this.listeners.signal, passive: true });
+    const resized = () => {
+      this.remeasure();
+      this.lookAgain();
+    };
+    window.addEventListener('resize', resized, { signal: this.listeners.signal, passive: true });
     // The page can still scroll behind a sheet that isn't modal, or change its colours.
-    window.addEventListener('scroll', () => this.lookSoon(), {
+    window.addEventListener('scroll', ({ target }) => this.lookAgain(target), {
       signal: this.listeners.signal,
       passive: true,
       capture: true,
     });
-    matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => this.lookSoon(0), {
+    matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => this.lookAgain(), {
       signal: this.listeners.signal,
     });
 
@@ -244,6 +252,7 @@ class Sheet implements LiquidGlassSheet, StackedSheet, GestureHost {
     else this.backdrop.style.removeProperty('--lg-sheet-backdrop-color');
     element.classList.toggle('lg-sheet--no-rim', glass.rim === false);
     element.classList.toggle('lg-sheet--clear', glass.transparency === 100 && !glass.blur);
+    this.pageChanged = true;
     this.lookSoon(0);
     this.rims.sync(glass.rim === false ? [] : [element]);
 
@@ -537,6 +546,13 @@ class Sheet implements LiquidGlassSheet, StackedSheet, GestureHost {
 
   // ---------------------------------------------------------------------------------------------------- readable
 
+  /** The page behind it changed, for example because `target` scrolled. */
+  private lookAgain(target?: EventTarget | null): void {
+    if (target instanceof Node && this.element.contains(target)) return;
+    this.pageChanged = true;
+    this.lookSoon();
+  }
+
   /** Look again at what's behind it, not more often than needed. */
   private lookSoon = (wait = 160): void => {
     if (this.looking || !this.opened) return;
@@ -579,10 +595,31 @@ class Sheet implements LiquidGlassSheet, StackedSheet, GestureHost {
     return ink;
   }
 
+  /** The bent edge, for as long as it's open, right above the page and not cut back to float. */
+  private bendEdge(): void {
+    const glass = this.options.glass ?? {};
+    const wanted =
+      glass.refraction === 'rim' &&
+      glass.transparency !== 0 &&
+      this.opened &&
+      !this.floats &&
+      !below(this) &&
+      !reducedTransparency();
+    if (!wanted) {
+      this.bend?.destroy();
+      this.bend = null;
+      return;
+    }
+    this.bend ??= mountBend(this.element, () => this.mode !== 'bottom');
+    this.bend.refresh();
+  }
+
   private adapt(): void {
     const { element } = this;
     const glass = this.options.glass ?? {};
     if (!this.opened || this.closing) return;
+    if (this.pageChanged) this.bendEdge();
+    this.pageChanged = false;
     const asked = clamp(
       glass.transparency ?? (Number(getComputedStyle(element).getPropertyValue('--lg-sheet-transparency')) || 14),
       0,
@@ -755,6 +792,7 @@ class Sheet implements LiquidGlassSheet, StackedSheet, GestureHost {
     } else if (this.options.modalFrom !== undefined) modal = clamp(value / Math.max(1, first), 0, 1);
     this.backdrop.style.opacity = String(modal * (this.options.backdrop?.dim ?? 0.3));
     this.backdrop.classList.toggle('lg-sheet-backdrop--live', modal > 0.01);
+    const dimmed = modal * (this.options.backdrop?.dim ?? 0.3);
 
     // The page behind (or the sheet below) steps back while the top sheet rises to its tallest height.
     let pageLift = 0;
@@ -776,6 +814,7 @@ class Sheet implements LiquidGlassSheet, StackedSheet, GestureHost {
       else paintPage(pageLift, stepBack);
     }
 
+    this.bend?.place(dimmed, this.options.backdrop?.color ?? '#000');
     this.lookSoon();
     const offset = Math.max(0, this.full - value);
     element.classList.toggle('lg-sheet--at-top', value >= top - 2 && this.heightsPx.length > 0);
@@ -925,6 +964,7 @@ class Sheet implements LiquidGlassSheet, StackedSheet, GestureHost {
     }
     if (!this.opened) {
       this.opened = true;
+      this.pageChanged = true;
       this.returnFocus = document.activeElement;
       const layer = this.layer;
       layer.append(this.backdrop, this.element);
@@ -1049,6 +1089,8 @@ class Sheet implements LiquidGlassSheet, StackedSheet, GestureHost {
   private detach(): void {
     if (!this.opened) return;
     this.opened = false;
+    this.bend?.destroy();
+    this.bend = null;
     this.resizeObserver.disconnect();
     this.backdrop.style.pointerEvents = '';
     if (topSheet() === this) {
@@ -1081,6 +1123,7 @@ class Sheet implements LiquidGlassSheet, StackedSheet, GestureHost {
     this.stopKeyboard();
     this.peeks?.destroy();
     this.refraction?.destroy();
+    this.bend?.destroy();
     this.rims.destroy();
     const resolve = this.resolveClose;
     this.closing = null;
