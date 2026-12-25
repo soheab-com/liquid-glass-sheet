@@ -24,7 +24,7 @@ Creates a sheet and opens it, unless `open: false`.
 | `backdrop` | `{ dim: 0.3 }` | `dim`, `color`, `closeOnTap` |
 | `stepBack` | on when modal | `false`, or `{ start: 'top', targets, scale: 0.065, offset: 12, radius: 12, dim: 0, tilt: 0 }`. With `start: 'open'` the page goes back from the first movement, on every side |
 | `grabber` | `true` | `false`, or `{ cycles, expandLabel, collapseLabel }` |
-| `glass` | | `theme`, `background`, `transparency` (0 to 100, default 14), `blur` (20), `rim`, `refraction`, `radius` (28px), `adapt` (keeps text readable on clear glass), `colors` |
+| `glass` | | `theme`, `background`, `transparency` (0 to 100, default 14), `blur` (20), `rim`, `refraction`, `refractionText`, `radius` (28px), `adapt` (keeps text readable on clear glass), `colors` |
 | `bar` | none | `{ title, leading, trailing, close }` |
 | `peeks` | none | `{ source, gap: 8, swipe: true, preview, nudge }`. With `preview`, the neighbours are whole sheets laid out like this one, so a swipe moves the cards and nothing inside them |
 | `wide` | `{ from: 700, layout: 'card' }` | `from` (or `false`), `layout`, `side`, `width`, `gestures` |
@@ -60,7 +60,7 @@ The sheet element fires `lg-sheet:open`, `lg-sheet:close`, `lg-sheet:detent` (wi
 
 ### A bent edge
 
-`glass.refraction: 'rim'` bends what's behind the sheet along its edge only, in every browser. The page is painted once onto a canvas while the sheet is open, and again when it scrolls or changes size, so dragging stays light. Pictures and colours bend; text is left out. It shows on sheets right above the page that reach the edges, not on floating ones or on a sheet over another sheet, and not when reduced transparency is asked for.
+`glass.refraction: 'rim'` bends what's behind the sheet along its edge only, in every browser. The page is painted once onto a canvas while the sheet is open, and again when it scrolls or changes size, so dragging stays light. Pictures and colours bend; text only with `refractionText: true`, since letters come out mirrored right at the edge. It shows on sheets right above the page that reach the edges, not on floating ones or on a sheet over another sheet, and not when reduced transparency is asked for.
 
 ## CSS custom properties
 

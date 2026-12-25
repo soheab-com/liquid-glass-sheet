@@ -610,7 +610,11 @@ class Sheet implements LiquidGlassSheet, StackedSheet, GestureHost {
       this.bend = null;
       return;
     }
-    this.bend ??= mountBend(this.element, () => this.mode !== 'bottom');
+    this.bend ??= mountBend(
+      this.element,
+      () => this.mode !== 'bottom',
+      () => this.options.glass?.refractionText === true,
+    );
     this.bend.refresh();
   }
 

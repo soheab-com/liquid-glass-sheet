@@ -22,6 +22,7 @@ const ATTRIBUTES = [
   'blur',
   'radius',
   'refraction',
+  'refraction-text',
   'step-back',
   'bar-title',
   'bar-close',
@@ -148,6 +149,7 @@ export class GlassSheetElement extends HTMLElement {
     if (get('radius')) glass.radius = get('radius')!;
     if (get('refraction') !== null)
       glass.refraction = get('refraction') === 'rim' ? 'rim' : flag(get('refraction'), true);
+    if (get('refraction-text') !== null) glass.refractionText = flag(get('refraction-text'), true);
     options.glass = glass;
     if (get('bar-title') !== null || get('bar-close') !== null) {
       options.bar = { ...this.options.bar };

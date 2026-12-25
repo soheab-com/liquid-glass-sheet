@@ -12,7 +12,7 @@ All notable changes to this package are listed here. The format follows [Keep a 
 - Floating while it's low, growing to the edges with its corners on the way up.
 - As many stops as you like, with a flick that goes all the way or one stop at a time.
 - A page behind that goes back from the first movement, and can lean back in depth.
-- `glass.refraction: 'rim'`: an edge that bends the page behind it, in Safari and Firefox too.
+- `glass.refraction: 'rim'`: an edge that bends the page behind it, in Safari and Firefox too, with its text if you turn on `glass.refractionText`.
 - Text and tint that follow what's behind clear glass, so it stays readable.
 - Sheets that leave the page usable, and turn modal from a chosen height.
 - A bar that stays put while the content scrolls.

@@ -40,10 +40,10 @@ export function edgePixels(width: number, height: number, corner: number, fade: 
 }
 
 /**
- * Paints what is on the screen, without open sheets: backgrounds and pictures, each where it is. Not text:
- * letters upside down in the edge look like a mistake. Yields after each element, so it can be spread over frames.
+ * Paints what is on the screen, without open sheets: backgrounds and pictures, each where it is. Text only with `words`:
+ * letters upside down in the edge can look like a mistake. Yields as it goes, so it can be spread over frames.
  */
-function* paintBehind(canvas: HTMLCanvasElement, again: () => void): Generator<void, boolean> {
+function* paintBehind(canvas: HTMLCanvasElement, words: boolean, again: () => void): Generator<void, boolean> {
   const context = canvas.getContext('2d');
   if (!context) return false;
   const pen = context;
@@ -68,6 +68,49 @@ function* paintBehind(canvas: HTMLCanvasElement, again: () => void): Generator<v
     pen.beginPath();
     pen.roundRect(box.left, box.top, box.width, box.height, Math.min(radius, box.width / 2, box.height / 2));
   };
+  const range = document.createRange();
+  /** Text where the browser put it: a line at once if there is only one, or else word by word. */
+  function* write(node: Text, style: CSSStyleDeclaration, alpha: number): Generator<void, void> {
+    const letters = node.data;
+    if (!letters.trim()) return;
+    const { scale } = pageMove();
+    const put = (from: number, to: number) => {
+      range.setStart(node, from);
+      range.setEnd(node, to);
+      const box = range.getBoundingClientRect();
+      if (!box.width || box.right < 0 || box.left > innerWidth || box.bottom < 0 || box.top > innerHeight) return;
+      let text = letters.slice(from, to).replace(/\s+/g, ' ');
+      if (style.textTransform === 'uppercase') text = text.toUpperCase();
+      else if (style.textTransform === 'lowercase') text = text.toLowerCase();
+      pen.save();
+      pen.globalAlpha = alpha;
+      pen.fillStyle = style.color;
+      pen.font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+      if ('letterSpacing' in pen && style.letterSpacing !== 'normal') pen.letterSpacing = style.letterSpacing;
+      pen.direction = style.direction === 'rtl' ? 'rtl' : 'ltr';
+      pen.textAlign = 'left';
+      // The page may have stepped back, and its letters with it.
+      pen.translate(box.left, box.top);
+      pen.scale(scale, scale);
+      const { fontBoundingBoxAscent: up, fontBoundingBoxDescent: down } = pen.measureText(text);
+      pen.fillText(text, 0, (box.height / scale - up - down) / 2 + up);
+      pen.restore();
+    };
+    const start = letters.search(/\S/);
+    const end = letters.trimEnd().length;
+    range.setStart(node, start);
+    range.setEnd(node, end);
+    if (range.getClientRects().length < 2) {
+      put(start, end);
+      return;
+    }
+    let count = 0;
+    for (const word of letters.matchAll(/\S+/g)) {
+      put(word.index, word.index + word[0].length);
+      if (++count > MOST) return;
+      if (count % 20 === 0) yield;
+    }
+  }
   function* paint(element: Element, alpha: number): Generator<void, void> {
     if (++looked > MOST || element.classList.contains('lg-sheet-layer')) return;
     const style = getComputedStyle(element);
@@ -113,6 +156,8 @@ function* paintBehind(canvas: HTMLCanvasElement, again: () => void): Generator<v
       pen.clip();
     }
     yield;
+    if (words && near && style.visibility !== 'hidden')
+      for (const node of element.childNodes) if (node instanceof Text) yield* write(node, style, own);
     for (const child of inOrder(element)) yield* paint(child, own);
     if (clips) pen.restore();
   }
@@ -125,6 +170,32 @@ function* paintBehind(canvas: HTMLCanvasElement, again: () => void): Generator<v
   return true;
 }
 
+/**
+ * The canvas as a picture. Safari may give a canvas a layer of its own, and a filter around it does nothing then. When
+ * the page allows no such pictures, or one from another site is in it, it stays a canvas.
+ */
+async function still(canvas: HTMLCanvasElement): Promise<HTMLElement> {
+  let url = '';
+  try {
+    const blob = await new Promise<Blob | null>((done) => canvas.toBlob(done, 'image/jpeg', 0.92));
+    if (!blob) return canvas;
+    url = URL.createObjectURL(blob);
+    const image = new Image();
+    image.alt = '';
+    image.src = url;
+    image.style.width = canvas.style.width;
+    image.style.height = canvas.style.height;
+    await image.decode();
+    return image;
+  } catch {
+    if (url) URL.revokeObjectURL(url);
+    return canvas;
+  }
+}
+const release = (surface: HTMLElement) => {
+  if (surface instanceof HTMLImageElement) URL.revokeObjectURL(surface.src);
+};
+
 export interface Bend {
   /** The page may have changed. */
   refresh(): void;
@@ -133,16 +204,16 @@ export interface Bend {
   destroy(): void;
 }
 
-/** `whole` is for a sheet that shows all its edges. One along the bottom only shows its top. */
-export function mountBend(sheet: HTMLElement, whole: () => boolean): Bend {
+/** `whole` is for a sheet that shows all its edges. One along the bottom only shows its top. `words` bends text too. */
+export function mountBend(sheet: HTMLElement, whole: () => boolean, words: () => boolean): Bend {
   const span = (name: string) => Object.assign(document.createElement('span'), { className: name });
   const box = span('lg-sheet__bend');
   box.setAttribute('aria-hidden', 'true');
   const lens = span('lg-sheet__refraction-lens');
   const frame = span('lg-sheet__refraction-frame');
-  let canvas = document.createElement('canvas');
+  let surface: HTMLElement = document.createElement('canvas');
   const shade = span('lg-sheet__bend-shade');
-  frame.append(canvas, shade);
+  frame.append(surface, shade);
   lens.append(frame);
   box.append(lens, span('lg-sheet__bend-tint'));
   const assets = svgElement('svg', { 'aria-hidden': 'true', class: 'lg-sheet__refraction-assets' });
@@ -233,7 +304,7 @@ export function mountBend(sheet: HTMLElement, whole: () => boolean): Bend {
     const state = `${next} ${dim.toFixed(3)} ${color}`;
     if (state === placed) return;
     placed = state;
-    canvas.style.transform = next;
+    surface.style.transform = next;
     shade.style.background = color;
     shade.style.opacity = String(dim);
     // Safari caches what a filter drew, and only draws again for another one.
@@ -265,19 +336,24 @@ export function mountBend(sheet: HTMLElement, whole: () => boolean): Bend {
       }
       if (!painting) {
         next = document.createElement('canvas');
-        painting = paintBehind(next, refresh);
+        painting = paintBehind(next, words(), refresh);
       }
       while (performance.now() - start < budget) {
         const { done, value } = painting.next();
         if (!done) continue;
-        frameId = 0;
-        paintedAt = performance.now();
-        drawn = value;
-        then = from;
-        canvas.replaceWith(next);
-        canvas = next;
-        show();
-        if (stale) refresh();
+        void still(next).then((shown) => {
+          frameId = 0;
+          if (gone) return;
+          paintedAt = performance.now();
+          drawn = value;
+          then = from;
+          const old = surface;
+          surface.replaceWith(shown);
+          surface = shown;
+          release(old);
+          show();
+          if (stale) refresh();
+        });
         return;
       }
       frameId = requestAnimationFrame(go);
@@ -304,6 +380,7 @@ export function mountBend(sheet: HTMLElement, whole: () => boolean): Bend {
       clearTimeout(timer);
       cancelAnimationFrame(frameId);
       box.remove();
+      release(surface);
     },
   };
 }

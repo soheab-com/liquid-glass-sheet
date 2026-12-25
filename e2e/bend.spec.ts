@@ -10,14 +10,21 @@ const edge = (page: Page) => page.locator('.lg-sheet__bend');
 const painted = (page: Page, x: number, y: number) =>
   page.evaluate(
     ([x, y]) => {
-      const canvas = document.querySelector<HTMLCanvasElement>('.lg-sheet__bend canvas')!;
-      const box = canvas.getBoundingClientRect();
-      const sharp = canvas.width / box.width;
-      const pen = canvas.getContext('2d')!;
+      const image = document.querySelector<HTMLImageElement>('.lg-sheet__bend img')!;
+      const box = image.getBoundingClientRect();
+      const sharp = image.naturalWidth / box.width;
+      const pen = Object.assign(document.createElement('canvas'), {
+        width: image.naturalWidth,
+        height: image.naturalHeight,
+      }).getContext('2d')!;
+      pen.drawImage(image, 0, 0);
       return {
         left: Math.round(box.left),
         top: Math.round(box.top),
-        color: [...pen.getImageData((x! - box.left) * sharp, (y! - box.top) * sharp, 1, 1).data],
+        // Rounded, as the picture is a JPEG.
+        color: [...pen.getImageData((x! - box.left) * sharp, (y! - box.top) * sharp, 1, 1).data].map(
+          (value) => Math.round(value / 10) * 10,
+        ),
       };
     },
     [x, y],
@@ -35,7 +42,7 @@ test.beforeEach(async ({ page }) => {
 test('the edge shows the page where it is, also after a drag', async ({ page }) => {
   await mount(page, { ...rim, stepBack: false });
   await expect(edge(page)).toHaveCSS('opacity', '1');
-  expect(await painted(page, 5, 600)).toEqual({ left: 0, top: 0, color: [200, 30, 60, 255] });
+  expect(await painted(page, 5, 600)).toEqual({ left: 0, top: 0, color: [200, 30, 60, 260] });
   const top = await page.locator('.lg-sheet').evaluate((element) => element.getBoundingClientRect().top);
   await drag(page, 195, top + 10, 0, -300);
   await settled(page);
@@ -76,6 +83,51 @@ test('it goes with the sheet, and a sheet on a sheet has none', async ({ page })
     await w.sheet.close();
   });
   await expect(edge(page)).toHaveCount(0);
+});
+
+test('text only bends when asked for, and can be turned on while open', async ({ page }) => {
+  await page.evaluate(() => {
+    const text = document.createElement('p');
+    text.textContent = 'MMMMMMMM';
+    text.style.cssText =
+      'position:fixed;left:20px;top:600px;margin:0;z-index:1;font:700 40px/50px sans-serif;color:rgb(0, 0, 255)';
+    document.body.append(text);
+  });
+  await mount(page, { ...rim, stepBack: false });
+  await expect(edge(page)).toHaveCSS('opacity', '1');
+  /** Where the blue letters are on the canvas, in pixels of the page. */
+  const letters = () =>
+    page.evaluate(() => {
+      const image = document.querySelector<HTMLImageElement>('.lg-sheet__bend img')!;
+      const canvas = document.createElement('canvas');
+      canvas.width = image.naturalWidth;
+      canvas.height = image.naturalHeight;
+      const sharp = canvas.width / innerWidth;
+      const pen = canvas.getContext('2d')!;
+      pen.drawImage(image, 0, 0);
+      const { data } = pen.getImageData(0, 0, canvas.width, canvas.height);
+      let [left, top, bottom] = [Infinity, Infinity, 0];
+      for (let i = 0; i < data.length; i += 4) {
+        if (data[i]! > 20 || data[i + 1]! > 20 || data[i + 2]! < 230) continue;
+        const y = Math.floor(i / 4 / canvas.width) / sharp;
+        left = Math.min(left, ((i / 4) % canvas.width) / sharp);
+        top = Math.min(top, y);
+        bottom = Math.max(bottom, y);
+      }
+      return bottom ? { left, top, bottom } : null;
+    });
+  expect(await letters()).toBeNull();
+  await page.evaluate(() => {
+    // biome-ignore lint/suspicious/noExplicitAny: test hook
+    (window as any).sheet.setOptions({ glass: { refraction: 'rim', refractionText: true } });
+  });
+  await expect.poll(letters).not.toBeNull();
+  const found = (await letters())!;
+  expect(found.left).toBeGreaterThan(20);
+  expect(found.left).toBeLessThan(28);
+  // Capitals of 40 pixels stand in the middle of their line of 50.
+  expect(found.top).toBeGreaterThan(604);
+  expect(found.bottom).toBeLessThan(645);
 });
 
 test('without it nothing is painted', async ({ page }) => {

@@ -75,6 +75,8 @@ export interface SheetGlassOptions {
    * anything, and leaves the rest frosted: light enough for a phone. Default false.
    */
   refraction?: boolean | 'rim';
+  /** With `refraction: 'rim'`, bend the page's text along with its pictures and colours. Default false. */
+  refractionText?: boolean;
   /** Top corner radius, any CSS length. Default 28px. */
   radius?: string;
   /** Extra colours: `accent`, `text`, `rim`, `highlight`, `shadow`, `grabber`. */
