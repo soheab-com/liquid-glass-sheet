@@ -3,6 +3,7 @@
 // canvas, and only a strip along the edge shows a bent piece of that. The rest stays the browser's own frosted glass.
 
 import { cut, inOrder, picture } from './adapt.js';
+import { lensOf, look, SMALL, type Small, saturate, soften } from './frost.js';
 import { pageMove } from './layer.js';
 import { drawPixels, fillBend, rimPixels, rimShape, svgElement } from './refraction.js';
 
@@ -46,13 +47,12 @@ export function edgePixels(width: number, height: number, corner: number, fade: 
 function* paintBehind(
   canvas: HTMLCanvasElement,
   above: HTMLElement,
-  words: boolean,
+  { words, sharp }: { words: boolean; sharp: number },
   again: () => void,
 ): Generator<void, boolean> {
   const context = canvas.getContext('2d');
   if (!context) return false;
   const pen = context;
-  const sharp = Math.min(2, devicePixelRatio || 1);
   canvas.width = Math.round(innerWidth * sharp);
   canvas.height = Math.round(innerHeight * sharp);
   canvas.style.width = `${innerWidth}px`;
@@ -197,6 +197,21 @@ async function still(canvas: HTMLCanvasElement): Promise<HTMLElement> {
     return canvas;
   }
 }
+/** The painted page as pixels, blurred like the glass. Null with a picture from another site in it: nobody may read that. */
+function blurred(canvas: HTMLCanvasElement, blur: number): Small | null {
+  try {
+    const image = canvas.getContext('2d')?.getImageData(0, 0, canvas.width, canvas.height);
+    if (!image) return null;
+    soften(image, blur / SMALL);
+    saturate(
+      image,
+      Number(getComputedStyle(document.documentElement).getPropertyValue('--lg-sheet-saturation')) || 1.7,
+    );
+    return image;
+  } catch {
+    return null;
+  }
+}
 const release = (surface: HTMLElement) => {
   if (surface instanceof HTMLImageElement) URL.revokeObjectURL(surface.src);
 };
@@ -211,8 +226,19 @@ export interface Bend {
   destroy(): void;
 }
 
-/** `whole` is for a sheet that shows all its edges. One along the bottom only shows its top. `words` bends text too. */
-export function mountBend(sheet: HTMLElement, whole: () => boolean, words: () => boolean): Bend {
+/** What the bent glass is like. */
+export interface BendLook {
+  /** The edge sharp, the edge as blurry as the rest, or the bend going on through the whole surface. */
+  style: 'rim' | 'frosted' | 'lens';
+  /** Whether text bends as well at a sharp edge. In a blur it can't be read, so there it always does. */
+  text: boolean;
+  blur: number;
+  /** How deep the lens goes, in pixels. Without it, to the middle. */
+  depth?: number | undefined;
+}
+
+/** `whole` is for a sheet that shows all its edges. One along the bottom only shows its top. */
+export function mountBend(sheet: HTMLElement, whole: () => boolean, wanted: () => BendLook): Bend {
   const span = (name: string) => Object.assign(document.createElement('span'), { className: name });
   const box = span('lg-sheet__bend');
   box.setAttribute('aria-hidden', 'true');
@@ -232,6 +258,7 @@ export function mountBend(sheet: HTMLElement, whole: () => boolean, words: () =>
 
   const id = `lg-sheet-bend-${++sequence}`;
   let size = '';
+  let made: BendLook['style'] = 'rim';
   let version = 0;
   let ready = false;
   let drawn = false;
@@ -243,6 +270,15 @@ export function mountBend(sheet: HTMLElement, whole: () => boolean, words: () =>
   let stale = false;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let frameId = 0;
+  /** Blurry glass: the page as painted, and what each pixel of the surface shows of it. */
+  let behind: Small | null = null;
+  let frost: {
+    width: number;
+    height: number;
+    shift: Float32Array;
+    pen: CanvasRenderingContext2D;
+    to: ImageData;
+  } | null = null;
   let last = { dim: 0, color: '#000' };
   let placed = '';
   /** How far the page had stepped back when it was painted. */
@@ -250,14 +286,47 @@ export function mountBend(sheet: HTMLElement, whole: () => boolean, words: () =>
 
   async function shape(): Promise<void> {
     const all = whole();
+    const { style, depth } = wanted();
     const width = sheet.offsetWidth;
-    const height = all ? sheet.offsetHeight : Math.min(sheet.offsetHeight, STRIP);
+    const height = all || style === 'lens' ? sheet.offsetHeight : Math.min(sheet.offsetHeight, STRIP);
     if (width < 8 || height < 8) return;
     const radius = Math.round(Number.parseFloat(getComputedStyle(sheet).borderTopLeftRadius) || 0);
-    const next = `${width} ${height} ${radius} ${all}`;
+    const next = `${width} ${height} ${radius} ${all} ${style} ${depth}`;
     if (next === size) return;
+    // Made for another style, so it's no use here.
+    if (style !== made) drawn = false;
+    made = style;
     size = next;
     const corner = Math.max(4, radius);
+    const cover = (mask: string | null) => {
+      for (const name of ['-webkit-mask', 'mask'])
+        if (mask) box.style.setProperty(name, `url(${mask}) 0 0 / 100% 100% no-repeat`);
+        else box.style.removeProperty(name);
+      box.style.height = `${height}px`;
+    };
+    if (style !== 'rim') {
+      const deep = Math.min(depth ?? 240, width / 2, all ? height / 2 : height);
+      // The lens is all of the sheet, so it gets by with bigger pixels, and huge sheets with even bigger ones.
+      const size = Math.max(style === 'lens' ? 6 : SMALL, Math.sqrt((width * height) / 40_000));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.ceil(width / size);
+      canvas.height = Math.ceil(height / size);
+      canvas.style.width = '100%';
+      canvas.style.height = '100%';
+      const pen = canvas.getContext('2d');
+      const { rim, scale } = rimShape(corner, 'edge');
+      const [reach, pull] = style === 'lens' ? [deep, deep * 0.76] : [rim, scale / 2];
+      if (!pen) return;
+      const shift = lensOf(canvas.width, canvas.height, width, height, reach, pull, all, style !== 'lens');
+      frost = { width, height, shift, pen, to: pen.createImageData(canvas.width, canvas.height) };
+      cover(style === 'lens' ? null : drawPixels(width, height, edgePixels(width, height, corner, !all)));
+      lens.style.filter = '';
+      change(canvas);
+      ready = true;
+      show();
+      return;
+    }
+    frost = null;
     // The strip is the upper half of a shape twice as high, so it has corners at the top only.
     const map = drawPixels(
       width,
@@ -283,12 +352,19 @@ export function mountBend(sheet: HTMLElement, whole: () => boolean, words: () =>
       return filter;
     });
     assets.replaceChildren(...filters);
-    box.style.height = `${height}px`;
-    for (const name of ['-webkit-mask', 'mask']) box.style.setProperty(name, `url(${mask}) 0 0 / 100% 100% no-repeat`);
+    cover(mask);
     ready = true;
     show();
     // WebKit doesn't repaint once the map is there inside the filter, so point at it again.
     for (const wait of [60, 250]) setTimeout(show, wait);
+  }
+
+  function change(next: HTMLElement): void {
+    const old = surface;
+    if (old === next) return;
+    surface.replaceWith(next);
+    surface = next;
+    release(old);
   }
 
   function show(): void {
@@ -313,9 +389,15 @@ export function mountBend(sheet: HTMLElement, whole: () => boolean, words: () =>
     const state = `${next} ${dim.toFixed(3)} ${color}`;
     if (state === placed) return;
     placed = state;
-    surface.style.transform = next;
     shade.style.background = color;
     shade.style.opacity = String(dim);
+    if (frost) {
+      if (!behind) return;
+      look(behind, frost.to, frost.shift, frost.width, frost.height, { x, y, scale });
+      frost.pen.putImageData(frost.to, 0, 0);
+      return;
+    }
+    surface.style.transform = next;
     // Safari caches what a filter drew, and only draws again for another one.
     flipped = !flipped;
     lens.style.filter = `url(#${id}-${version}${flipped ? 'b' : 'a'})`;
@@ -326,6 +408,8 @@ export function mountBend(sheet: HTMLElement, whole: () => boolean, words: () =>
     if (gone || !sheet.isConnected) return;
     stale = false;
     let from = pageMove();
+    const { style, text, blur } = wanted();
+    const blurry = style !== 'rim';
     // On a new canvas, so the one that shows stays whole until this is done.
     let next: HTMLCanvasElement;
     let painting: Generator<void, boolean> | null = null;
@@ -345,12 +429,18 @@ export function mountBend(sheet: HTMLElement, whole: () => boolean, words: () =>
       }
       if (!painting) {
         next = document.createElement('canvas');
-        painting = paintBehind(next, sheet, words(), refresh);
+        painting = paintBehind(
+          next,
+          sheet,
+          blurry ? { words: true, sharp: 1 / SMALL } : { words: text, sharp: Math.min(2, devicePixelRatio || 1) },
+          refresh,
+        );
       }
       while (performance.now() - start < budget) {
         const { done, value } = painting.next();
         if (!done) continue;
-        void still(next).then((shown) => {
+        const picture = blurry ? Promise.resolve(null) : still(next);
+        void picture.then((shown) => {
           frameId = 0;
           if (gone) return;
           // What was painted while it moved is no good any more.
@@ -358,10 +448,11 @@ export function mountBend(sheet: HTMLElement, whole: () => boolean, words: () =>
           paintedAt = performance.now();
           drawn = value;
           then = from;
-          const old = surface;
-          surface.replaceWith(shown);
-          surface = shown;
-          release(old);
+          if (shown) change(shown);
+          else {
+            behind = drawn ? blurred(next, blur) : null;
+            drawn = behind !== null;
+          }
           show();
           if (stale) refresh();
         });
@@ -412,7 +503,13 @@ export interface BentEdge {
 export function bendEdge(
   element: HTMLElement,
   options: {
-    /** Bend text as well. Default false. */
+    /** `rim` keeps the edge sharp, `frosted` blurs it like the rest, `lens` bends all of it. Default `rim`. */
+    style?: BendLook['style'];
+    /** How blurry `frosted` and `lens` are, in pixels, as on the panel itself. Default 20. */
+    blur?: number;
+    /** How deep `lens` goes, in pixels. By default to the middle. */
+    depth?: number;
+    /** Bend text as well at a sharp edge. Default false. */
     text?: boolean;
     /** For a panel that shows all its edges, instead of one along the bottom. Default false. */
     whole?: boolean;
@@ -421,7 +518,12 @@ export function bendEdge(
   const { refresh, hide, destroy } = mountBend(
     element,
     () => options.whole === true,
-    () => options.text === true,
+    () => ({
+      style: options.style ?? 'rim',
+      text: options.text === true,
+      blur: options.blur ?? 20,
+      depth: options.depth,
+    }),
   );
   refresh();
   return { refresh, hide, destroy };

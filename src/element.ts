@@ -147,8 +147,10 @@ export class GlassSheetElement extends HTMLElement {
     if (number('transparency') !== undefined) glass.transparency = number('transparency')!;
     if (number('blur') !== undefined) glass.blur = number('blur')!;
     if (get('radius')) glass.radius = get('radius')!;
-    if (get('refraction') !== null)
-      glass.refraction = get('refraction') === 'rim' ? 'rim' : flag(get('refraction'), true);
+    if (get('refraction') !== null) {
+      const asked = get('refraction');
+      glass.refraction = asked === 'rim' || asked === 'frosted' || asked === 'lens' ? asked : flag(asked, true);
+    }
     if (get('refraction-text') !== null) glass.refractionText = flag(get('refraction-text'), true);
     options.glass = glass;
     if (get('bar-title') !== null || get('bar-close') !== null) {

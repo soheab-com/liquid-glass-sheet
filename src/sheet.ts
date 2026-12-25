@@ -599,7 +599,7 @@ class Sheet implements LiquidGlassSheet, StackedSheet, GestureHost {
   private bendEdge(): void {
     const glass = this.options.glass ?? {};
     const wanted =
-      glass.refraction === 'rim' &&
+      typeof glass.refraction === 'string' &&
       glass.transparency !== 0 &&
       this.opened &&
       !this.floats &&
@@ -613,7 +613,14 @@ class Sheet implements LiquidGlassSheet, StackedSheet, GestureHost {
     this.bend ??= mountBend(
       this.element,
       () => this.mode !== 'bottom',
-      () => this.options.glass?.refractionText === true,
+      () => {
+        const { refraction, refractionText, blur } = this.options.glass ?? {};
+        return {
+          style: typeof refraction === 'string' ? refraction : 'rim',
+          text: refractionText === true,
+          blur: blur ?? 20,
+        };
+      },
     );
     this.bend.refresh();
   }

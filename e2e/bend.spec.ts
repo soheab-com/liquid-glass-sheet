@@ -130,6 +130,76 @@ test('text only bends when asked for, and can be turned on while open', async ({
   expect(found.bottom).toBeLessThan(645);
 });
 
+/** The colour the glass itself shows at a point on the screen. */
+const shown = (page: Page, x: number, y: number) =>
+  page.evaluate(
+    ([x, y]) => {
+      const canvas = document.querySelector<HTMLCanvasElement>('.lg-sheet__bend canvas');
+      if (!canvas) return null;
+      const box = canvas.getBoundingClientRect();
+      const { data } = canvas
+        .getContext('2d')!
+        .getImageData(
+          Math.floor(((x! - box.left) / box.width) * canvas.width),
+          Math.floor(((y! - box.top) / box.height) * canvas.height),
+          1,
+          1,
+        );
+      return { color: [...data], height: Math.round(box.height), width: Math.round(box.width) };
+    },
+    [x, y],
+  );
+const topOf = (page: Page) => page.locator('.lg-sheet').evaluate((element) => element.getBoundingClientRect().top);
+
+for (const refraction of ['frosted', 'lens'] as const)
+  test(`blurry glass bends too, and follows the page: ${refraction}`, async ({ page }) => {
+    // Blue above, red below, so it shows which part of the page the glass is looking at.
+    await page.evaluate(() => {
+      const block = document.createElement('div');
+      block.style.cssText = 'position:fixed;left:0;right:0;top:0;height:300px;background:rgb(20, 40, 220)';
+      document.body.append(block);
+    });
+    await mount(page, { glass: { refraction, blur: 12 }, stepBack: false });
+    await expect(edge(page)).toHaveCSS('opacity', '1');
+    const low = await topOf(page);
+    expect(low).toBeGreaterThan(330);
+    const red = (await shown(page, 195, low + 4))!;
+    expect(red.color[0]).toBeGreaterThan(red.color[2]! + 60);
+    // The edge is a strip. The lens is the sheet.
+    if (refraction === 'lens') expect(red.height).toBeGreaterThan(300);
+    else expect(red.height).toBe(132);
+    await drag(page, 195, low + 10, 0, -340);
+    await settled(page);
+    const high = await topOf(page);
+    expect(high).toBeLessThan(120);
+    const blue = (await shown(page, 195, high + 4))!;
+    expect(blue.color[2]).toBeGreaterThan(blue.color[0]! + 60);
+    await page.evaluate(async () => {
+      // biome-ignore lint/suspicious/noExplicitAny: test hook
+      await (window as any).sheet.close();
+    });
+    await expect(edge(page)).toHaveCount(0);
+  });
+
+test('the kind of glass can change while the sheet is open', async ({ page }) => {
+  await mount(page, { ...rim, stepBack: false });
+  await expect(edge(page).locator('img')).toHaveCount(1);
+  await expect(edge(page)).toHaveCSS('opacity', '1');
+  const turn = (refraction: string) =>
+    page.evaluate((refraction) => {
+      // biome-ignore lint/suspicious/noExplicitAny: test hook
+      (window as any).sheet.setOptions({ glass: { refraction } });
+    }, refraction);
+  for (const refraction of ['lens', 'frosted']) {
+    await turn(refraction);
+    await expect.poll(async () => (await shown(page, 195, (await topOf(page)) + 20))?.color[0]).toBeGreaterThan(150);
+    await expect(edge(page)).toHaveCSS('opacity', '1');
+  }
+  await turn('rim');
+  await expect(edge(page).locator('img')).toHaveCount(1);
+  await expect(edge(page)).toHaveCSS('opacity', '1');
+});
+
 test('without it nothing is painted', async ({ page }) => {
   await mount(page, { glass: { refraction: false } });
   await page.waitForTimeout(400);

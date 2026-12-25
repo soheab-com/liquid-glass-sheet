@@ -62,7 +62,9 @@ The sheet element fires `lg-sheet:open`, `lg-sheet:close`, `lg-sheet:detent` (wi
 
 `glass.refraction: 'rim'` bends what's behind the sheet along its edge only, in every browser. The page is painted once onto a canvas while the sheet is open, and again when it scrolls or changes size, so dragging stays light. Pictures and colours bend; text only with `refractionText: true`, since letters come out mirrored right at the edge. It shows on sheets right above the page that reach the edges, not on floating ones or on a sheet over another sheet, and not when reduced transparency is asked for.
 
-`bendEdge(element, { text?, whole? })` gives the same edge to a panel of your own, one that is on top of the page and has a position. Call `hide()` while it or what's behind it moves, `refresh()` once that stands still, and `destroy()` at the end. Set `--lg-sheet-bend-tint` on the panel to its own background.
+`'frosted'` and `'lens'` are for one even piece of blurry glass, without a sharp edge. With `'frosted'` the edge bends and is as blurry as the rest. With `'lens'` the bend goes on through the whole sheet, like one thick piece of glass. Text always bends along, since it can't be read in the blur. They need to read the pixels of the page, so with a picture from another site that doesn't allow that (CORS) the glass is only frosted.
+
+`bendEdge(element, { style?, blur?, depth?, text?, whole? })` gives the same edge to a panel of your own, one that is on top of the page and has a position. Call `hide()` while it or what's behind it moves, `refresh()` once that stands still, and `destroy()` at the end. `style` is `'rim'`, `'frosted'` or `'lens'`, `blur` is how blurry the last two are (20), and `depth` how many pixels in from its edges the lens bends. Set `--lg-sheet-bend-tint` on the panel to its own background.
 
 ## CSS custom properties
 
