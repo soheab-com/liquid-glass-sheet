@@ -4,6 +4,8 @@ All notable changes to this package are listed here. The format follows [Keep a 
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-30
+
 ### Fixed
 
 - Retarget a moving sheet when its options change without losing its speed or leaving motion promises pending.
@@ -34,4 +36,5 @@ All notable changes to this package are listed here. The format follows [Keep a 
 - Glass settings and CSS custom properties for every part of the look.
 - React and Vue components and a `<glass-sheet>` custom element.
 
+[1.0.1]: https://github.com/soheab-com/liquid-glass-sheet/releases/tag/v1.0.1
 [1.0.0]: https://github.com/soheab-com/liquid-glass-sheet/releases/tag/v1.0.0
