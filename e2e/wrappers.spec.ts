@@ -58,3 +58,19 @@ test('destroy-cleans-up: nothing is left on the page', async ({ page }) => {
   }));
   expect(leftovers).toEqual({ layers: 0, inert: 0, transform: '', bodyPosition: '' });
 });
+
+test('React updates changed options and reads the latest placement callback', async ({ page }) => {
+  await page.evaluate(() => (window as Fixture).fixture.openReact(true));
+  await expect(page.getByRole('dialog', { name: 'React sheet' })).toBeVisible();
+  const updates = () => page.evaluate(() => (window as Fixture).fixture.reactOptionsUpdates());
+  const before = await updates();
+  await page.evaluate(() => (window as Fixture).fixture.changeReactOptions());
+  const dialog = page.getByRole('dialog', { name: 'Updated sheet' });
+  await expect(dialog).toContainText('New title');
+  await expect(dialog).toHaveCSS('color-scheme', 'dark');
+  expect(await updates()).toBe(before + 1);
+  await page.evaluate(() => (window as Fixture).fixture.changeReactOptions());
+  await dialog.getByRole('button', { name: 'From React' }).click();
+  expect(await updates()).toBe(before + 1);
+  expect(await page.evaluate(() => (window as Fixture).fixture.reactPlacements)).toEqual(['latest']);
+});

@@ -1,5 +1,5 @@
 /* Liquid Glass sheet. Every look setting is a --lg-sheet-* custom property; the --_lg-* ones are internal defaults.
-   Everything sits in one cascade layer, so a page's own unlayered rules always win. */
+   Glass and layout live in a layer. Structural spacing is protected against element resets. */
 
 @layer liquid-glass-sheet {
   .lg-sheet-layer {
@@ -66,7 +66,7 @@
     --_lg-radius: var(--lg-sheet-radius, 28px);
     position: fixed;
     inset: auto 0 0;
-    margin: 0 auto;
+    margin: var(--lg-sheet-margin, 0 auto) !important;
     max-width: var(--lg-sheet-max-width, 680px);
     height: calc(var(--lg-sheet-vh, 100dvh) - max(env(safe-area-inset-top), 14px) - var(--lg-sheet-top-gap, 10px));
     display: flex;
@@ -155,15 +155,13 @@
     align-items: center;
     gap: 8px;
     min-height: 44px;
-    padding: 0 12px 6px;
+    padding: var(--lg-sheet-bar-padding, 0 12px 6px) !important;
     touch-action: pinch-zoom;
     cursor: grab;
   }
-  .lg-sheet__grabber:not([hidden]) + .lg-sheet__bar { margin-top: -4px; }
+  .lg-sheet__grabber:not([hidden]) + .lg-sheet__bar { margin-top: var(--lg-sheet-bar-overlap, -4px) !important; }
   .lg-sheet__title {
     margin: 0;
-    font-size: 17px;
-    font-weight: 650;
     text-align: center;
     white-space: nowrap;
     overflow: hidden;
@@ -190,19 +188,19 @@
     flex: 1;
     min-height: 0;
     overflow: hidden;
-    padding-bottom: calc(env(safe-area-inset-bottom) + var(--lg-sheet-keyboard, 0px) + 20px);
+    padding-bottom: calc(env(safe-area-inset-bottom) + var(--lg-sheet-keyboard, 0px) + var(--lg-sheet-body-padding, 20px)) !important;
   }
   .lg-sheet__body--scrolls {
     overflow-y: auto;
     overscroll-behavior: contain;
     touch-action: pan-y pinch-zoom;
   }
-  .lg-sheet__content { padding: 0 var(--lg-sheet-padding, 18px); }
+  .lg-sheet__content { padding-inline: var(--_lg-content-padding, var(--lg-sheet-padding, 18px)) !important; }
 
   /* Wide screens: a centred card, or a panel along one side. */
   .lg-sheet--card {
     inset: 0;
-    margin: auto;
+    margin: var(--lg-sheet-card-margin, auto) !important;
     width: min(var(--lg-sheet-width, 540px), calc(100vw - 48px));
     max-width: none;
     height: fit-content;
@@ -211,9 +209,9 @@
     box-shadow: 0 0 0 1px var(--lg-sheet-rim, var(--_lg-rim)), 0 24px 70px var(--lg-sheet-shadow, var(--_lg-shadow));
     transform: none;
   }
-  .lg-sheet--card .lg-sheet__body { padding-bottom: 20px; }
+  .lg-sheet--card .lg-sheet__body { padding-bottom: var(--lg-sheet-body-padding, 20px) !important; }
   .lg-sheet--card:not(.lg-sheet--wide-gestures) .lg-sheet__grabber { display: none; }
-  .lg-sheet--card:not(.lg-sheet--wide-gestures) { padding-top: 14px; }
+  .lg-sheet--card:not(.lg-sheet--wide-gestures) { padding-top: var(--lg-sheet-wide-padding, 14px) !important; }
   .lg-sheet--card.lg-sheet--wide-gestures {
     inset: auto 0 16px;
     height: calc(var(--lg-sheet-vh, 100dvh) - 48px);
@@ -228,7 +226,7 @@
     width: min(var(--lg-sheet-width, 400px), calc(100vw - 20px));
     max-width: none;
     height: auto;
-    padding-top: 14px;
+    padding-top: var(--lg-sheet-wide-padding, 14px) !important;
     border-radius: var(--_lg-radius);
     box-shadow: 0 0 0 1px var(--lg-sheet-rim, var(--_lg-rim)), 0 18px 60px var(--lg-sheet-shadow, var(--_lg-shadow));
   }
@@ -253,7 +251,7 @@
   .lg-sheet--panel.lg-sheet--movable .lg-sheet__grabber::before { width: 5px; height: var(--lg-sheet-grabber-width, 36px); }
   .lg-sheet--panel.lg-sheet--movable .lg-sheet__grabber::after { content: ""; position: absolute; inset: -6px -14px -6px 0; }
   .lg-sheet--panel.lg-sheet--movable.lg-sheet--left .lg-sheet__grabber::after { inset: -6px 0 -6px -14px; }
-  .lg-sheet--card.lg-sheet--movable:not(.lg-sheet--wide-gestures) { padding-top: 0; }
+  .lg-sheet--card.lg-sheet--movable:not(.lg-sheet--wide-gestures) { padding-top: var(--lg-sheet-movable-padding, 0px) !important; }
   .lg-sheet--card.lg-sheet--movable:not(.lg-sheet--wide-gestures) .lg-sheet__grabber { display: grid; }
   .lg-sheet--panel.lg-sheet--movable { touch-action: pan-y pinch-zoom; }
   .lg-sheet--panel.lg-sheet--movable :is(.lg-sheet__grabber, .lg-sheet__bar), .lg-sheet--card.lg-sheet--movable :is(.lg-sheet__grabber, .lg-sheet__bar) { touch-action: none; }
@@ -261,7 +259,10 @@
   /* Floating: its edges are cut back, so its own shadow is replaced by one of an element behind it. */
   .lg-sheet--floating { box-shadow: none; }
   /* The same at every height, so nothing on it moves sideways. */
-  .lg-sheet--floating :is(.lg-sheet__content, .lg-sheet__bar) { padding-inline: calc(var(--lg-sheet-padding, 18px) + var(--_lg-float-gap, 10px) * .6); }
+  .lg-sheet--floating {
+    --_lg-content-padding: calc(var(--lg-sheet-padding, 18px) + var(--_lg-float-gap, 10px) * .6);
+  }
+  .lg-sheet--floating .lg-sheet__bar { padding-inline: var(--_lg-content-padding) !important; }
   .lg-sheet-shade {
     position: fixed;
     bottom: 0;
@@ -294,7 +295,7 @@
   .lg-sheet-spot--bottom { inset: auto 0 -2px; margin: 0 auto; max-width: var(--lg-sheet-max-width, 680px); height: 56%; border-radius: var(--lg-sheet-radius, 28px) var(--lg-sheet-radius, 28px) 0 0; }
 
   .lg-sheet--panel .lg-sheet__body,
-  .lg-sheet--card:not(.lg-sheet--wide-gestures) .lg-sheet__body { padding-bottom: calc(20px + var(--lg-sheet-keyboard, 0px)); }
+  .lg-sheet--card:not(.lg-sheet--wide-gestures) .lg-sheet__body { padding-bottom: calc(var(--lg-sheet-body-padding, 20px) + var(--lg-sheet-keyboard, 0px)) !important; }
 
   /* Peeks: the previous and next item beside the sheet. */
   .lg-sheet--bottom.lg-sheet--has-peeks { left: 20px; right: 20px; }
@@ -388,4 +389,11 @@
     .lg-sheet__rim { display: none; }
     .lg-sheet__grabber::before { background: CanvasText; }
   }
+}
+
+
+/* Component typography beats generic element resets and remains overridable with a class. */
+.lg-sheet__title {
+  font-size: var(--lg-sheet-title-size, 17px);
+  font-weight: var(--lg-sheet-title-weight, 650);
 }

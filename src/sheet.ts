@@ -200,17 +200,24 @@ class Sheet implements LiquidGlassSheet, StackedSheet, GestureHost {
 
   setOptions(options: Partial<Omit<LiquidGlassSheetOptions, 'container'>>): void {
     const contentChanged = 'content' in options && options.content !== this.options.content;
-    if (options.placement && options.placement !== this.options.placement) {
-      this.options = { ...this.options, placement: options.placement };
-      void this.moveTo(options.placement);
-    }
+    const placementChanged = 'placement' in options && options.placement !== this.options.placement;
     const behind = 'stepBack' in options && options.stepBack !== this.options.stepBack;
+    if ('glass' in options) {
+      for (const name of Object.keys(this.options.glass?.colors ?? {})) {
+        if (!(name in (options.glass?.colors ?? {}))) this.element.style.removeProperty(`--lg-sheet-${name}`);
+      }
+    }
     this.options = { ...this.options, ...options };
+    if (placementChanged)
+      void this.relocate(options.placement ?? 'bottom', { x: 0, y: 0 }, options.placement === 'bottom');
     if (behind && topSheet() === this) resetPage();
     this.apply();
     if (contentChanged) this.update();
     this.remeasure(true);
-    if (this.opened) refresh();
+    if (this.opened) {
+      if ('lockScroll' in options) wantsScrollLock(this, options.lockScroll !== false && !this.contained);
+      refresh();
+    }
   }
 
   private get dismissible(): boolean {
@@ -419,11 +426,15 @@ class Sheet implements LiquidGlassSheet, StackedSheet, GestureHost {
   }
 
   moveTo(placement: SheetPlacement, speed = { x: 0, y: 0 }): Promise<void> {
+    return this.relocate(placement, speed, placement === 'bottom');
+  }
+
+  private relocate(placement: SheetPlacement, speed: { x: number; y: number }, stay: boolean): Promise<void> {
     const from = this.placement;
     const before = this.opened ? this.visible : null;
     this.liftBefore = this.lastLift;
     this.place = placement;
-    this.stay = placement === 'bottom';
+    this.stay = stay;
     this.setMode();
     if (!before || this.closing) return Promise.resolve();
     this.held = false;
@@ -433,7 +444,10 @@ class Sheet implements LiquidGlassSheet, StackedSheet, GestureHost {
     this.shift.x = this.shift.y = this.shift.fade = 0;
     this.index = clamp(this.index, 0, Math.max(0, this.heightsPx.length - 1));
     this.free = null;
-    this.spring.set(this.simple || this.mode === 'panel' ? this.full : this.restingHeight());
+    if (this.spring.moving) {
+      this.spring.to(this.motionTarget());
+      this.paint(this.spring.value);
+    } else this.spring.set(this.motionTarget());
     this.body.classList.toggle('lg-sheet__body--scrolls', this.scrolls);
     const after = this.visible;
     // Another shape can't be stretched without bending the text, so it comes in with a little fade instead.
@@ -466,6 +480,7 @@ class Sheet implements LiquidGlassSheet, StackedSheet, GestureHost {
     if (this.shiftX.moving || this.shiftY.moving || this.shiftFade.moving) return;
     this.lookSoon(0);
     for (const done of this.arrived.splice(0)) done();
+    if (this.opened && !this.held && !this.spring.moving && !this.closing) this.resolveMotion();
   }
 
   /** The place a drag of this much would take it to. */
@@ -742,13 +757,20 @@ class Sheet implements LiquidGlassSheet, StackedSheet, GestureHost {
 
   private remeasure(snap = false): void {
     if (!this.opened || this.closing) return;
-    const before = this.restingHeight();
     this.measure();
-    const after = this.restingHeight();
     if (this.held) return;
-    if (snap) this.spring.set(after);
-    else if (Math.abs(after - before) > 1 || Math.abs(this.spring.target - after) > 1) {
-      void this.settle(this.index, 0, 'detent', this.free === null ? undefined : after);
+    const target = this.motionTarget();
+    this.labelGrabber();
+    this.body.classList.toggle('lg-sheet__body--scrolls', this.scrolls);
+    if (this.spring.target !== target) {
+      if (this.spring.moving) {
+        this.spring.to(target);
+        this.paint(this.spring.value);
+      } else if (snap) this.spring.set(target);
+      else {
+        this.spring.tune(this.options.springs?.detent ?? SPRINGS.detent);
+        this.spring.to(target);
+      }
     } else this.paint(this.spring.value);
   }
 
@@ -966,7 +988,8 @@ class Sheet implements LiquidGlassSheet, StackedSheet, GestureHost {
 
   open(detent?: number): Promise<void> {
     const index = clamp(Math.round(detent ?? this.options.initial ?? 0), 0, this.detents.length - 1);
-    if (this.closing) {
+    const reopening = this.closing !== null;
+    if (reopening) {
       // Opened again while closing: turn around from where it is.
       this.closing = null;
       this.resolveClose?.();
@@ -1000,7 +1023,7 @@ class Sheet implements LiquidGlassSheet, StackedSheet, GestureHost {
       this.adapt();
       return done;
     }
-    return this.settle(index);
+    return reopening ? this.settle(index, undefined, 'open') : this.settle(index);
   }
 
   setDetent(index: number): Promise<void> {
@@ -1019,7 +1042,11 @@ class Sheet implements LiquidGlassSheet, StackedSheet, GestureHost {
     return this.free === null ? (this.heightsPx[this.index] ?? 0) : clamp(this.free, low, high);
   }
 
-  settle(index: number, velocity = 0, kind: 'open' | 'detent' = 'detent', at?: number): Promise<void> {
+  private motionTarget(): number {
+    return this.simple || this.mode === 'panel' ? this.full : this.restingHeight();
+  }
+
+  settle(index: number, velocity?: number, kind: 'open' | 'detent' = 'detent', at?: number): Promise<void> {
     const changed = index !== this.index;
     this.free = at === undefined ? null : at;
     this.index = clamp(index, 0, Math.max(0, this.heightsPx.length - 1));
@@ -1027,9 +1054,8 @@ class Sheet implements LiquidGlassSheet, StackedSheet, GestureHost {
     this.labelGrabber();
     this.body.classList.toggle('lg-sheet__body--scrolls', this.scrolls);
     this.spring.tune(this.options.springs?.[kind] ?? SPRINGS[kind]);
-    const target = this.simple || this.mode === 'panel' ? this.full : this.restingHeight();
     const done = this.waitForRest();
-    this.spring.to(target, velocity);
+    this.spring.to(this.motionTarget(), velocity);
     refresh();
     if (changed) {
       this.element.dispatchEvent(new CustomEvent('lg-sheet:detent', { bubbles: true, detail: { index: this.index } }));
@@ -1053,9 +1079,11 @@ class Sheet implements LiquidGlassSheet, StackedSheet, GestureHost {
       this.finishClose();
       return;
     }
-    const waiting = this.waiters;
-    this.waiters = [];
-    for (const resolve of waiting) resolve();
+    this.resolveMotion();
+  }
+
+  private resolveMotion(): void {
+    for (const done of this.waiters.splice(0)) done();
   }
 
   close(velocity?: number): Promise<void> {
@@ -1078,7 +1106,12 @@ class Sheet implements LiquidGlassSheet, StackedSheet, GestureHost {
 
   private finishClose(): void {
     this.spring.stop();
+    const resolve = this.resolveClose;
+    this.closing = null;
+    this.resolveClose = null;
+    this.resolveMotion();
     this.detach();
+    resolve?.();
     if (this.returnFocus instanceof HTMLElement && this.returnFocus.isConnected) {
       this.returnFocus.focus({ preventScroll: true });
     }
@@ -1088,13 +1121,6 @@ class Sheet implements LiquidGlassSheet, StackedSheet, GestureHost {
       under.element.focus({ preventScroll: true });
     this.element.dispatchEvent(new CustomEvent('lg-sheet:close', { bubbles: true }));
     this.options.onClose?.(this);
-    const resolve = this.resolveClose;
-    this.closing = null;
-    this.resolveClose = null;
-    resolve?.();
-    const waiting = this.waiters;
-    this.waiters = [];
-    for (const done of waiting) done();
   }
 
   private detach(): void {
@@ -1138,8 +1164,9 @@ class Sheet implements LiquidGlassSheet, StackedSheet, GestureHost {
     this.rims.destroy();
     const resolve = this.resolveClose;
     this.closing = null;
+    this.resolveClose = null;
     resolve?.();
-    for (const done of this.waiters.splice(0)) done();
+    this.resolveMotion();
     if (wasOpen) this.options.onClose?.(this);
   }
 

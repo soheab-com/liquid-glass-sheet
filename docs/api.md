@@ -47,11 +47,11 @@ Creates a sheet and opens it, unless `open: false`.
 | `isOpen`, `wide` | Whether it's open, and whether the wide layout shows |
 | `open(detent?)` | Opens it; resolves when it has settled |
 | `close()` | Closes it; resolves when it has gone |
-| `setDetent(index)`, `expand()` | Moves to a detent, or the tallest one |
+| `setDetent(index)`, `expand()` | Moves to a detent, or the tallest one, and resolves when it settles |
 | `placement` | Where it sits now |
 | `moveTo(placement)` | Moves it to another place, also while it's open; resolves when it has settled |
 | `update()` | Runs the content function again and measures |
-| `setOptions(options)` | Changes options while mounted |
+| `setOptions(options)` | Changes options while mounted. A moving spring keeps its speed if its target changes. |
 | `destroy()` | Removes it at once and puts the page back |
 
 ### Events
@@ -78,7 +78,7 @@ Set these on `.lg-sheet` or any ancestor: `--lg-sheet-background`, `--lg-sheet-t
 
 ## Page styles that reach the sheet
 
-The sheet's styles sit in the `liquid-glass-sheet` cascade layer, so any unlayered rule on your page wins over them. A page-wide `:focus-visible` ring is the usual one: the sheet takes focus when it opens. Turn it off for the sheet and let its own corners come back with:
+The sheet's normal layered styles can be overridden by unlayered page rules. Structural spacing is protected against element resets and can be customized with the sheet's spacing variables. A page-wide `:focus-visible` ring is the usual one: the sheet takes focus when it opens. Turn it off for the sheet and let its own corners come back with:
 
 ```css
 .lg-sheet:focus-visible { outline: none; border-radius: revert-layer; }

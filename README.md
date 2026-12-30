@@ -50,7 +50,15 @@ Mark what should step back with `data-sheet-page`. Without it, the body's other 
 - **Glass you can tune.** Light or dark, tint, transparency, blur, rim, refraction and corner radius, all also available as CSS custom properties.
 - **Springs everywhere.** Every movement is a spring you can tune, and every drag can be interrupted. Reduce Motion skips them.
 
+## Updating an open sheet
+
+Use `setOptions()` to update the mounted sheet. When it is moving, a new height retargets the spring at its current speed. An option update leaves the motion promises in place. If you reopen a closing sheet, the interrupted close resolves and the sheet springs back from its current position.
+
+The stylesheet protects structural spacing from element resets. Set `--lg-sheet-padding` for the content inset, `--lg-sheet-body-padding` for the space below the content (plus keyboard or safe-area clearance), and `--lg-sheet-bar-padding` for the bar. Set `--lg-sheet-title-size` and `--lg-sheet-title-weight` or use a scoped class to style the title. Your own classes can still style sheet content and override normal visual declarations from the layer.
+
 ## React, Vue and plain HTML
+
+The React component and `useLiquidGlassSheet()` apply changed options to the mounted sheet and use the latest callbacks. Equal arrays and plain option objects can be passed inline. Pass new values when changing options. The hook's `container` is chosen at mount.
 
 ```tsx
 import { LiquidGlassSheet } from '@soheab-com/liquid-glass-sheet/react';
